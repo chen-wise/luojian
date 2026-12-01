@@ -20,7 +20,7 @@ Storage.prototype.setItem=function(k,v){ try{ return raw.call(this,k,v); }catch(
 <!-- /* __THEME_EARLY_V61__ */ 首帧前定主题：避免默认底图绘一帧再切主题（闪白/重绘） -->
 <script>(function(){try{var k=localStorage.getItem('luojian.theme');if(k)document.documentElement.setAttribute('data-theme',k);}catch(e){}})();</script>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>珞简 · 历久弥新，史志不渝</title>
 <style>
 /* ============================================================
@@ -1229,7 +1229,11 @@ html.lj-intro-on,html.lj-intro-on *{cursor:none!important}
 
 
 <!-- /* __KEYMASK_V62__ */ Key 框改成 type=text 后，用 CSS 圆点遮蔽代替 password 的点，这样浏览器密码管理器不再接管 -->
-<style>.lj-keymask{-webkit-text-security:disc;text-security:disc;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em}</style>
+<style>.lj-keymask{-webkit-text-security:disc;text-security:disc;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em}/* __MOBILE_V64__HOME__ 小屏控件字号：iOS 聚焦 <16px 输入框会强制放大整页 */
+@media(max-width:860px){
+  input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{font-size:16px !important}
+}
+</style>
 <!-- /* __NOAUTOFILL_V62__G */ 自动填充守卫：浏览器会把 AI 配置里的 Base URL / Key 串进邮箱、关键词等框，这里清掉「用户从未输入却已出现」的值 -->
 <script>(function(){
   var AIID={ljaiBase:1,ljaiKey:1,ljaiModel:1};
@@ -2743,7 +2747,7 @@ var SEAL_OUT=900, SEAL_DUR=740;
 var THR0=0, THR1=-5.0, CW=46, CH=78;
 
 var intro,pcv,pctx,fcv,fctx,qel,cur,cctx,stick;
-var W=0,H=0,CX=0,CY=0,MW=0,MH=0,B=null,J=null,E=null,S=null,WD=null,AF=null,mask={};
+var W=0,H=0,CX=0,CY=0,MW=0,MH=0,ASpx=0,BSpx=0,B=null,J=null,E=null,S=null,WD=null,AF=null,mask={};
 var AM=0;   /* 抖噪幅度：随进程放大，让各扇区前后错开 */
 var AV=0;   /* 方向性差异强度：0=居中椭圆，1=各向快慢完全放开 */
 var img=new Image(),imgOK=false;
@@ -2789,7 +2793,8 @@ function buildField(){
   B=new Float32Array(MW*MH); J=new Float32Array(MW*MH);
   E=new Float32Array(MW*MH); S=new Float32Array(MW*MH);
   WD=new Float32Array(MW*MH); AF=new Float32Array(MW*MH);
-  var AS=W*.140, BS=H*.330;      /* 初洞半轴：横向 ~179px，纵向 ~252px（竖排字形刚好落在洞里）*/
+  var AS=ASpx, BS=BSpx;          /* __INTRO_V64__ 初洞半轴由 size() 按横竖屏给出（横屏 W*.14 / H*.33 与 v57 相同）*/
+  if(!AS){AS=W*.140;BS=H*.330;}
   for(var y=0;y<MH;y++){
     var v=(y+.5)/MH, py=(v-.5)*H;
     for(var x=0;x<MW;x++){
@@ -2913,7 +2918,9 @@ function mkGold(im){
 }
 function drawSeal(){
   if(sealA<=.004||!glyL||!glyJ)return;
-  var SH=Math.min(H*.60,490), gap=SH*.07, ghB=(SH-gap)/2;
+  var SH=Math.min(H*(W<H?.58:.60),W*.95,(W<H?BSpx*1.60:9999),490), gap=SH*.07, ghB=(SH-gap)/2;   /* __INTRO_V64__ */
+  var wm=Math.max(ghB*(glyL.ar||.5),ghB*(glyJ.ar||.5)), cap=ASpx*1.15;
+  if(cap>0&&wm>cap){ var kf=cap/wm; ghB*=kf; gap*=kf; SH=ghB*2+gap; }   /* 窄屏整体缩字，保证字不出洞 */
   var top=CY-SH/2, wL=ghB*glyL.ar, wJ=ghB*glyJ.ar;
   var bl=Math.max(10,Math.min(26,ghB*.10));
   pctx.globalAlpha=sealA;
@@ -3154,13 +3161,27 @@ function frame(now){
   raf=requestAnimationFrame(frame);
 }
 
+/* __INTRO_V64__ 画布按 dpr 放大 + 竖屏单独算纸片尺寸 */
 function size(){
   W=Math.max(320,window.innerWidth||document.documentElement.clientWidth);
   H=Math.max(240,window.innerHeight||document.documentElement.clientHeight);
-  pcv.width=W;pcv.height=H;fcv.width=W;fcv.height=H;
+  var d=Math.min(window.devicePixelRatio||1,2);
+  pcv.width=Math.round(W*d);pcv.height=Math.round(H*d);
+  fcv.width=Math.round(W*d);fcv.height=Math.round(H*d);
+  pctx.setTransform(d,0,0,d,0,0);fctx.setTransform(d,0,0,d,0,0);
   CX=W/2;CY=H/2;
-  MW=Math.round(clamp(W*.46,340,660));
-  MH=Math.round(MW*H/W);
+  if(W<H){                       /* 竖屏：纸片铺满宽度，但高度不超过 0.84 屏 */
+    MW=Math.round(clamp(W*.92,260,560));
+    var mh=MW*H/W, capH=H*.84;
+    if(mh>capH){ mh=capH; MW=Math.round(clamp(mh*W/H,220,W*.96)); }
+    MH=Math.round(mh);
+    ASpx=W*.25;                  /* 竖排两字要横着放得下，洞得比桌面宽 */
+    BSpx=Math.min(H*.30,MH*.34);
+  }else{                         /* 横屏：与 v57 逐字一致 */
+    MW=Math.round(clamp(W*.46,340,660));
+    MH=Math.round(MW*H/W);
+    ASpx=W*.140;BSpx=H*.330;
+  }
 }
 
 function onMove(e){
@@ -3217,6 +3238,20 @@ function init(){
   document.documentElement.classList.add('lj-intro-on');
   window.addEventListener('mousemove',onMove,{passive:true});
   window.addEventListener('mousedown',onDown,{passive:true});
+  /* __INTRO_V64__ 窗口尺寸变了（手机横竖屏切换）只重设画布，不重建火场，避免动画中途跳帧 */
+  window.addEventListener('resize',function(){
+    if(done)return;
+    var nw=Math.max(320,window.innerWidth||document.documentElement.clientWidth),
+        nh=Math.max(240,window.innerHeight||document.documentElement.clientHeight);
+    if(nw===W&&nh===H)return;
+    W=nw;H=nh;
+    var d2=Math.min(window.devicePixelRatio||1,2);
+    pcv.width=Math.round(W*d2);pcv.height=Math.round(H*d2);
+    fcv.width=Math.round(W*d2);fcv.height=Math.round(H*d2);
+    pctx.setTransform(d2,0,0,d2,0,0);fctx.setTransform(d2,0,0,d2,0,0);
+    CX=W/2;CY=H/2;
+    if(cur)cur.style.transform='translate3d('+(CX-23)+'px,'+(CY-32)+'px,0)';
+  },{passive:true});
   t0=performance.now();
   raf=requestAnimationFrame(frame);
   setTimeout(function(){if(!done)finish();},11500);

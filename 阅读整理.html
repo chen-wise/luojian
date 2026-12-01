@@ -18,7 +18,7 @@ function warn(){ if(pend) return; pend=true; if(document.body) show(); else docu
 Storage.prototype.setItem=function(k,v){ try{ return raw.call(this,k,v); }catch(e){ warn(); throw e; } };
 }catch(e){}})();</script>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>阅读整理 · 珞简</title>
 <style>
 :root[data-theme="xuan"]{
@@ -815,6 +815,15 @@ body{background-position:var(--paper-pos,0 0)}
 .rd-subs{margin-left:16px;padding-left:16px;border-left:1px solid var(--line2)}
 .rd-node.sub{margin-top:6px}
 .rd-node.sub::before{content:"";position:absolute;left:-16px;top:50%;width:12px;height:1px;background:var(--line2)}
+/* __RESP_V64__ 责任者多行 + 类别专属块 */
+.rd-resp .rd-line2{margin-top:7px}
+.rd-resp .rd-line2:first-child{margin-top:0}
+.rd-resp .rd-txt[data-k=n]{flex:1;min-width:0}
+.rd-resp select.rd-txt{flex:0 0 92px;padding:7px 4px;font-size:11.5px}
+.rd-resp .rd-mini{flex:0 0 auto;padding:4px 7px}
+.rd-sub{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.rd-sub>div{min-width:0}
+.rd-sub .rd-txt{width:100%}
 @media(max-width:860px){.rd-grid{grid-template-columns:1fr}.rd-fields,.rd-pair{grid-template-columns:1fr}
   .rd-book,.rd-cover{width:78px}.rd-cover{height:117px}}
 :root{color-scheme:light}
@@ -838,7 +847,45 @@ html::-webkit-scrollbar-track{background:transparent}
 
 </style>
 <!-- /* __KEYMASK_V62__ */ Key 框改成 type=text 后，用 CSS 圆点遮蔽代替 password 的点，这样浏览器密码管理器不再接管 -->
-<style>.lj-keymask{-webkit-text-security:disc;text-security:disc;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em}</style>
+<style>.lj-keymask{-webkit-text-security:disc;text-security:disc;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em}/* __MOBILE_V64__ __MOBILE_V64B__ 小屏：抽屉导航 + 不溢出 + iOS 不放大 */
+html,body{overflow-x:hidden}
+*{-webkit-tap-highlight-color:transparent}
+:root{--vh100:100vh}
+@supports(height:100dvh){:root{--vh100:100dvh}}
+.burger,.scrim{display:none}
+@media(max-width:1024px){
+  :root{--rail-w:0px}
+  .rail{width:262px;transform:translateX(-100%);transition:transform .26s ease;z-index:25}
+  .rail.open{transform:none}
+  .main{margin-left:0}
+  .burger{display:grid;place-items:center;position:fixed;left:12px;
+    top:calc(12px + env(safe-area-inset-top));width:38px;height:38px;
+    border-radius:11px;border:1px solid var(--line2);background:var(--card);
+    color:var(--ink2);z-index:26;cursor:pointer;padding:0}
+  .scrim{display:block;position:fixed;inset:0;background:rgba(30,25,20,.30);
+    z-index:24;opacity:0;pointer-events:none;transition:opacity .26s ease}
+  .scrim.on{opacity:1;pointer-events:auto}
+  .inner{padding:0 22px calc(24px + env(safe-area-inset-bottom))}
+  .inner>.topline{padding-left:46px}
+}
+@media(max-width:860px){
+  .inner{padding:0 16px calc(24px + env(safe-area-inset-bottom))}
+  .rd-grid,.sr-flow,.iv-entry,.grid2,.grid3{grid-template-columns:1fr}
+  .rate-row>span:last-child{width:92px}
+  .ai-card{max-height:82vh;max-height:82dvh;overflow-y:auto}
+  .pane{height:auto;min-height:calc(var(--vh100) - 260px)}
+  input:not([type=checkbox]):not([type=radio]):not([type=range]),
+  textarea,select{font-size:16px !important}
+}
+@media(max-width:520px){
+  .rd-fields,.rd-pair,.rd-sub{grid-template-columns:1fr}
+  .rd-resp .rd-line2{flex-wrap:wrap}
+  .rate-row>span:last-child{display:none}
+  .rd-modal{padding:16px 14px;border-radius:14px}
+  .burger{left:10px;top:calc(10px + env(safe-area-inset-top))}
+}
+@media(hover:none){ .rd-book:hover,.btn:hover{transform:none} }
+</style>
 <!-- /* __NOAUTOFILL_V62__G */ 自动填充守卫：浏览器会把 AI 配置里的 Base URL / Key 串进邮箱、关键词等框，这里清掉「用户从未输入却已出现」的值 -->
 <script>(function(){
   var AIID={ljaiBase:1,ljaiKey:1,ljaiModel:1};
@@ -896,7 +943,9 @@ html::-webkit-scrollbar-track{background:transparent}
 
 </head>
 <body>
-<div class="rd-bg" aria-hidden="true"></div><aside class="rail">
+<div class="rd-bg" aria-hidden="true"></div><button class="burger" id="ljBurger" type="button" aria-label="打开导航" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+<div class="scrim" id="ljScrim"></div>
+<aside class="rail">
   <div class="brand">
     <div class="mark"><!-- __LOGO_H2__ 简册徽记 v1（珞珈绿 PNG8 120x128） -->
       <img src="data:image/png;base64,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" alt="" style="width:29px;height:32px;object-fit:contain;display:block">
@@ -1058,7 +1107,11 @@ html::-webkit-scrollbar-track{background:transparent}
       <label class="rd-up" id="rd-up"><img id="rd-preview" style="display:none" alt=""><span id="rd-uphint">点击上传封面<br>自动裁为书籍比例</span></label>
       <div class="rd-fields">
         <div class="wide"><label>书 名</label><input id="rd-title" placeholder="例：文坛忆旧" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1"></div>
-        <div><label>作 者</label><input id="rd-author" placeholder="例：赵景深" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1"></div>
+        <div class="wide rd-resp" id="rd-respBox"><label>责 任 者</label>
+          <div id="rd-respList"></div>
+          <button class="rd-additem" id="rd-respAdd" type="button">＋ 添加责任者</button>
+        </div>
+        <div class="wide" id="rd-authorRow" style="display:none"><label>作 者（旧字段，保留兼容）</label><input id="rd-author" placeholder="例：赵景深" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1"></div>
         <div><label>出版时间</label><input id="rd-year" placeholder="例：1948年" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1"></div>
         <div><label>出版地</label><input id="rd-place" placeholder="例：上海" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1"></div>
         <div><label>出版社</label><input id="rd-press" placeholder="例：北新书局" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1"></div>
@@ -1066,10 +1119,26 @@ html::-webkit-scrollbar-track{background:transparent}
           <option>著作</option><option>古籍·刻本</option><option>古籍·点校</option>
           <option>古籍·影印</option><option>地方志</option><option>整理本丛书</option>
           <option>析出文献</option><option>译著</option><option>外文</option></select></div>
+        <div class="wide" id="rd-eraRow" style="display:none"><label>朝 代 / 年 号</label><input id="rd-era" placeholder="例：乾隆（地方志冠书名前；古籍可留空）" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1"></div>
+        <div class="wide" id="rd-serBox" style="display:none"><label>丛 书</label>
+          <div class="rd-sub">
+            <div><input class="rd-txt" id="rd-serName" placeholder="丛书名，例：子海精华编" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1"></div>
+            <div><input class="rd-txt" id="rd-serChief" placeholder="丛书主编，例：王承略" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1"></div>
+            <div><input class="rd-txt" id="rd-serVol" placeholder="册次，例：3" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1"></div>
+          </div></div>
+        <div class="wide" id="rd-colBox" style="display:none"><label>文 集（析出文献）</label>
+          <div class="rd-sub">
+            <div><input class="rd-txt" id="rd-colName" placeholder="文集名，例：鲁迅全集" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1"></div>
+            <div><input class="rd-txt" id="rd-colEd" placeholder="文集编者，例：鲁迅" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1"></div>
+            <div><input class="rd-txt" id="rd-colVol" placeholder="册次，例：9" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1"></div>
+          </div></div>
+        <div><label>卷 次</label><input id="rd-vol" placeholder="例：9（或「中」）" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1"></div>
+        <div class="wide" id="rd-secRow" style="display:none"><label>门 目 / 篇 名</label><input id="rd-sec" placeholder="例：风俗（仅地方志用，写在卷次之后）" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1"></div>
+        <div><label>页 码</label><input id="rd-page" placeholder="例：43（或 11—12）" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1"></div>
         <div class="wide"><label>简 评</label><textarea id="rd-note" placeholder="一句话写下这本书的价值与局限" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1"></textarea></div>
       </div>
     </div>
-    <div class="rd-cite" id="rd-cite">引用脚注：填完上面信息后点「生成脚注」。</div>
+    <div class="rd-cite" id="rd-cite">引用脚注：填完信息后点「生成脚注」。按《历史研究》体例：同一形式多人用顿号、不同形式各带责任方式用逗号，译者在书名之后。</div>
     <div class="rd-acts">
       <button class="rd-btn ghost" id="rd-mkc" type="button">✦ 生成脚注</button>
       <button class="rd-btn ghost" id="rd-cpc" type="button">复制脚注</button>
@@ -1418,6 +1487,21 @@ html::-webkit-scrollbar-track{background:transparent}
  var shelves=[], activeShelf=null, shelfEdit=false;
  try{shelves=JSON.parse(localStorage.getItem(SKEY)||'[]')||[];}catch(e){shelves=[];}
  try{books=JSON.parse(localStorage.getItem(KEY)||'[]')||[];}catch(e){books=[];}
+/* __RESP_V64__ 旧条目补齐责任者结构（只改内存，保存时自然落盘） */
+function migrateBooks(){
+  books.forEach(function(b){
+    if(!Array.isArray(b.resp)){
+      b.resp = b.author ? [{n:String(b.author),f:'',r:(b.cat==='译著'?'译':'著')}] : [];
+    }
+    if(!b.ser||typeof b.ser!=='object') b.ser={name:'',chief:'',vol:''};
+    if(!b.col||typeof b.col!=='object') b.col={name:'',ed:''};
+    if(b.era==null) b.era='';
+    if(b.vol==null) b.vol='';
+    if(b.page==null) b.page='';
+    if(b.sec==null) b.sec='';   /* __DIFANGZHI_V64D__ */
+  });
+}
+migrateBooks();
  function persist(){try{localStorage.setItem(KEY,JSON.stringify(books));}catch(e){}}
  function saveShelves(){try{localStorage.setItem(SKEY,JSON.stringify(shelves));}catch(e){}}
  function shelfOf(id){return shelves.filter(function(s){return s.id===id;})[0]||null;}
@@ -1443,7 +1527,7 @@ html::-webkit-scrollbar-track{background:transparent}
    return '<div class="rd-book" data-id="'+esc(b.id)+'">'
      +(b.cover?'<img class="rd-cover" src="'+b.cover+'" alt="">':'<div class="rd-cover"></div>')
      +'<div class="rd-bt" data-open="1">'+esc(b.title||'未命名')+'</div>'
-     +'<div class="rd-ba" data-open="1">'+esc(b.author||'')+'</div></div>';
+     +'<div class="rd-ba" data-open="1">'+esc(b.resp&&b.resp.length?respNames(b.resp):(b.author||''))+'</div></div>';
  }
  function render(){
    var box=$('#rd-shelf');
@@ -1502,13 +1586,141 @@ html::-webkit-scrollbar-track{background:transparent}
    if(!/[一-龥]/.test(s)) return s;
    return s.replace(/,/g,'，').replace(/:/g,'：').replace(/;/g,'；').replace(/\(/g,'（').replace(/\)/g,'）');
  }
- function makeCite(){
-  var a=($('#rd-author').value||'').trim(), t=($('#rd-title').value||'').trim();
-  var p=($('#rd-place').value||'').trim(), pub=($('#rd-press').value||'').trim();
-  var y=($('#rd-year').value||'').trim();
-  if(!a||!t) return '请至少填写作者与书名。';
-  return normCite(a+'：《'+t+'》'+(p?'，'+p:'')+(pub?'：'+pub:'')+(y?'，'+y:'')+'。');
+/* __RESP_V64__ 责任者：同形式用顿号、异形式用逗号（《历史研究》体例） */
+ /* 题名前：创作与注释；题名后：翻译与整理（无前者时，后者提到题名前） */
+ var ROLE_MAIN={著:1,编:1,主编:1,注:1,校:1,疏:1};
+ var ROLE_SUB={译:1,点校:1,校注:1,整理:1,编选:1};
+ var ROLE_LIST=['著','编','主编','注','校','疏','译','点校','校注','整理','编选'];
+ var CITE_TPL={
+  '著作':'责任者：《题名》，译者译，出版地：出版者，出版年，第X页。',
+  '译著':'责任者：《题名》，译者译，出版地：出版者，出版年，第X页。',
+  '古籍·刻本':'责任者：《题名》卷次，版本，第X页a/b。',
+  '古籍·点校':'《题名》卷次《篇名》，出版地：出版者，出版年标点本，第X页。',
+  '古籍·影印':'《题名》，出版地：出版者，出版年影印本，第X页。',
+  '地方志':'年号《县志名》卷次《篇名》，第X页b。',
+  '整理本丛书':'责任者：《题名》，整理者点校，丛书责任者主编：《丛书名》，出版地：出版者，出版年，第X页。',
+  '析出文献':'责任者：《析出题名》，文集责任者编：《文集题名》，出版地：出版者，出版年，第X—Y页。',
+  '外文':'Author, Title, Place: Press, Year, p.X.'
+ };
+ var BASIC_CLASSICS=/^(史记|汉书|后汉书|三国志|晋书|宋书|南齐书|梁书|陈书|魏书|北齐书|周书|隋书|南史|北史|旧唐书|新唐书|旧五代史|新五代史|宋史|辽史|金史|元史|明史|清史稿|资治通鉴|续资治通鉴|通典|文献通考|十三经注疏|诗经|尚书|礼记|周易|左传)$/;
+ function respNames(list){
+  return (list||[]).map(function(x){return (x&&x.n)||'';}).filter(function(x){return !!x;}).join('、');
  }
+ function withF(x){
+  var f=((x&&x.f)||'').trim(), n=((x&&x.n)||'').trim();
+  if(!f) return n;
+  if(/^[〔（(\[]/.test(f)) return f+n;
+  return '〔'+f+'〕'+n;
+ }
+ function respRow(x){
+  x=x||{};
+  var opts=ROLE_LIST.map(function(r){
+    return '<option'+(x.r===r?' selected':'')+'>'+r+'</option>';
+  }).join('');
+  return '<div class="rd-line2">'
+   +'<input class="rd-txt" data-k="f" style="flex:0 0 62px" value="'+esc(x.f||'')+'" placeholder="国别" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1">'
+   +'<input class="rd-txt" data-k="n" value="'+esc(x.n||'')+'" placeholder="姓名" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1">'
+   +'<select class="rd-txt" data-k="r">'+opts+'</select>'
+   +'<button class="rd-mini" data-del="1" type="button">删</button></div>';
+ }
+ function renderResp(list){
+  var box=$('#rd-respList'); if(!box) return;
+  list=(list&&list.length)?list:[{}];
+  box.innerHTML=list.map(respRow).join('');
+ }
+ function readResp(){
+  var out=[];
+  var box=$('#rd-respList'); if(!box) return out;
+  [].forEach.call(box.querySelectorAll('.rd-line2'),function(row){
+   var o={f:'',n:'',r:'著'};
+   [].forEach.call(row.querySelectorAll('[data-k]'),function(el){
+     var k=el.getAttribute('data-k'); o[k]=(el.value||'').trim();
+   });
+   if(o.n) out.push(o);
+  });
+  return out;
+ }
+ function syncCat(){
+  var c=$('#rd-cat').value;
+  var gu=(c==='古籍·刻本'||c==='古籍·点校'||c==='古籍·影印');
+  $('#rd-eraRow').style.display=(gu||c==='地方志')?'':'none';
+  $('#rd-serBox').style.display=(c==='整理本丛书')?'':'none';
+  $('#rd-colBox').style.display=(c==='析出文献')?'':'none';
+  $('#rd-secRow').style.display=(c==='地方志')?'':'none';   /* __DIFANGZHI_V64D__ */
+ }
+ function joinRoles(arr){
+  if(!arr.length) return '';
+  var rs=arr.map(function(x){return x.r;});
+  var same=rs.every(function(r){return r===rs[0];});
+  if(same) return arr.map(withF).join('、')+(rs[0]==='著'?'':rs[0]);
+  return arr.map(function(x){return withF(x)+x.r;}).join('，');
+ }
+ /* 年份补「年」；页码 a/b 面写成「第7页b」 */
+ function yform(y){
+  y=(y||'').trim();
+  if(!y) return '';
+  if(!/[年月]/.test(y)&&/\d/.test(y)) y+='年';
+  return y;
+ }
+ function pform(p){
+  p=(p||'').trim();
+  if(!p) return '';
+  var m=/^(\d+)\s*([aAbB])$/.exec(p);
+  if(m) return '第'+m[1]+'页'+m[2].toLowerCase();
+  return '第'+p+'页';
+ }
+ function collectForm(){
+  var g=function(id){var el=$('#'+id);return el?(el.value||'').trim():'';};
+  return {title:g('rd-title'),cat:$('#rd-cat').value,era:g('rd-era'),vol:g('rd-vol'),page:g('rd-page'),sec:g('rd-sec'),
+   place:g('rd-place'),press:g('rd-press'),year:g('rd-year'),
+   resp:readResp(),
+   ser:{name:g('rd-serName'),chief:g('rd-serChief'),vol:g('rd-serVol')},
+   col:{name:g('rd-colName'),ed:g('rd-colEd'),vol:g('rd-colVol')}};
+ }
+ function buildCite(){
+  var d=collectForm(), t=d.title, cat=d.cat;
+  if(!t) return '请填写书名。';
+  var primary=d.resp.filter(function(x){return ROLE_MAIN[x.r];});
+  var second=d.resp.filter(function(x){return ROLE_SUB[x.r];});
+  if(!primary.length&&second.length){ primary=second; second=[]; }  /* 只有校注/点校/整理 → 提为题名前 */
+  if(BASIC_CLASSICS.test(t.replace(/[《》\s]/g,''))||cat==='地方志') primary=[];
+  /* 外文：英文标点，不做全角转换 */
+  if(cat==='外文'){
+   var au=d.resp.map(function(x){return (x.n||'');}).filter(function(x){return !!x;}).join(', ');
+   var out=(au?au+', ':'')+t;
+   if(d.place) out+=', '+d.place;
+   if(d.press) out+=': '+d.press;
+   if(d.year) out+=', '+d.year;
+   if(d.page) out+=', p.'+d.page;
+   return out+'.';
+  }
+  var head=joinRoles(primary);
+  var titleSeg=(d.era?d.era:'')+'《'+t+'》';
+  if(d.vol&&cat!=='析出文献') titleSeg+='卷'+d.vol;
+  if(cat==='地方志'&&d.sec) titleSeg+='《'+d.sec+'》';   /* __DIFANGZHI_V64D__ 例：卷12《风俗》 */
+  var out=(head?head+'：':'')+titleSeg;
+  if(cat==='析出文献'&&d.col.name){
+   out+='，'+(d.col.ed?d.col.ed+'编：':'')+'《'+d.col.name+'》'+(d.col.vol?'第'+d.col.vol+'册':'');
+  }
+  if(second.length) out+='，'+joinRoles(second);
+  if(cat==='整理本丛书'&&d.ser.name){
+   out+='，'+(d.ser.chief?d.ser.chief+'主编：':'')+'《'+d.ser.name+'》'+(d.ser.vol?'第'+d.ser.vol+'册':'');
+  }
+  if(cat==='古籍·刻本'){
+   if(d.press) out+='，'+d.press;
+   if(d.page) out+='，'+pform(d.page);
+  }else{
+   var pub='';
+   if(d.place) pub+=d.place;
+   if(d.press) pub+=(pub?'：':'')+d.press;
+   if(pub) out+='，'+pub;
+   if(d.year) out+='，'+yform(d.year)+(cat==='古籍·点校'?'标点本':'');
+   if(d.page) out+='，'+pform(d.page);
+  }
+  return normCite(out+'。');
+ }
+ var aiShown=false;
+ function makeCite(){ return buildCite(); }
  function aiCite(){
   var btn=$('#rd-mkc'); btn.textContent='生成中…';
   var tip=makeCite();
@@ -1516,13 +1728,20 @@ html::-webkit-scrollbar-track{background:transparent}
     $('#rd-cite').textContent='引用脚注：'+tip+'（本地体例生成；配置 AI Key 可再校验）';
     btn.textContent='✦ 生成脚注'; return;
   }
-  var info=['作者：'+$('#rd-author').value,'书名：'+$('#rd-title').value,
-    '出版地：'+$('#rd-place').value,'出版社：'+$('#rd-press').value,
-    '出版时间：'+$('#rd-year').value,'类别：'+$('#rd-cat').value].join('\n');
-  window.LJAI.ask('按《历史研究》脚注体例，为下面这本书生成一条引用脚注。只输出这一条脚注文字，不要解释、不要代码块。格式：作者：《书名》,出版地：出版社，出版年。标点一律用中文标点（，：；《》）。\n\n'+info,
+  var d=collectForm();
+  var info=['类别：'+d.cat,
+    '责任者：'+(d.resp.length?d.resp.map(function(x){return withF(x)+'（'+x.r+'）';}).join('｜'):'（无）'),
+    d.ser.name?('丛书：'+d.ser.name+(d.ser.chief?'（'+d.ser.chief+'主编）':'')+(d.ser.vol?'，第'+d.ser.vol+'册':'')):'',
+    d.col.name?('文集：'+d.col.name+(d.col.ed?'（'+d.col.ed+'编）':'')+(d.col.vol?'，第'+d.col.vol+'册':'')):'',
+    d.era?('朝代/年号：'+d.era):'', d.vol?('卷次/册次：'+d.vol):'',
+    '书名：'+d.title,
+    '出版：'+[d.place,d.press,d.year].filter(function(x){return !!x;}).join('，'),
+    d.page?('页码：'+d.page):''].filter(function(x){return !!x;}).join('\n');
+  var tpl=CITE_TPL[d.cat]||CITE_TPL['著作'];
+  window.LJAI.ask('按《历史研究》脚注体例，为下面这份文献生成一条引用脚注。只输出这一条脚注文字，不要解释、不要代码块。本类别格式：'+tpl+' 标点一律用中文标点（，：；《》）。\n\n'+info,
     {json:false,temperature:0.15,maxTokens:240,
-     extraSystem:'只依据用户给出的字段生成脚注，不得补充未提供的信息；不确定的字段直接省略；所有标点用中文全角。'})
-   .then(function(r){$('#rd-cite').textContent='引用脚注：'+normCite(String(r||tip));})
+     extraSystem:'只依据用户给出的字段生成脚注，不得补充未提供的信息；不确定的字段直接省略；所有标点用中文全角。同一著作形式多人合作时人名之间用顿号，责任方式只在最后一人后写一次；不同著作形式各带责任方式，用逗号分隔；译者写作「某某译」，不加括号，位置在书名之后、出版地之前；基本典籍（二十四史等）不标作者。'})
+   .then(function(r){aiShown=true;$('#rd-cite').textContent='引用脚注：'+normCite(String(r||tip));})
    .catch(function(){$('#rd-cite').textContent='引用脚注：'+tip+'（AI 失败，已用本地体例）';})
    .then(function(){btn.textContent='✦ 生成脚注';});
  }
@@ -1535,6 +1754,16 @@ html::-webkit-scrollbar-track{background:transparent}
     $('#'+id).value=b?($('#'+id)&&b[({ 'rd-title':'title','rd-author':'author','rd-year':'year','rd-place':'place','rd-press':'press','rd-note':'note'})[id]]||''):'';
   });
   $('#rd-cat').value=b?(b.cat||'著作'):'著作';
+  renderResp(b&&b.resp&&b.resp.length?b.resp:(b&&b.author?[{n:String(b.author),f:'',r:(b.cat==='译著'?'译':'著')}]:[]));
+  aiShown=false;
+  var sv=b&&b.ser?b.ser:{}, cv=b&&b.col?b.col:{};
+  $('#rd-era').value=b?(b.era||''):'';
+  $('#rd-vol').value=b?(b.vol||''):'';
+  $('#rd-sec').value=b?(b.sec||''):'';
+  $('#rd-page').value=b?(b.page||''):'';
+  $('#rd-serName').value=sv.name||''; $('#rd-serChief').value=sv.chief||''; $('#rd-serVol').value=sv.vol||'';
+  $('#rd-colName').value=cv.name||''; $('#rd-colEd').value=cv.ed||''; $('#rd-colVol').value=cv.vol||'';
+  syncCat();
   if(cover){$('#rd-preview').src=cover;$('#rd-preview').style.display='block';$('#rd-uphint').style.display='none';}
   else{$('#rd-preview').style.display='none';$('#rd-uphint').style.display='';}
   $('#rd-cite').textContent='引用脚注：'+(b&&b.cite?b.cite:'填完上面信息后点「生成脚注」。');
@@ -1567,7 +1796,28 @@ html::-webkit-scrollbar-track{background:transparent}
   };
   fr.readAsDataURL(f);
  });
- $('#rd-mkc').addEventListener('click',aiCite);
+ /* __RESP_V64__ 责任者行的增删与类别切换 */
+$('#rd-respAdd').addEventListener('click',function(){
+  var box=$('#rd-respList');
+  var tmp=document.createElement('div');
+  tmp.innerHTML=respRow({});
+  box.appendChild(tmp.firstChild);
+  var last=box.lastChild.querySelector('input[data-k=n]');
+  if(last) last.focus();
+  var rows=box.querySelectorAll('.rd-line2');
+  if(rows.length===1){var f=rows[0].querySelector('select[data-k=r]');if(f) f.value='著';}
+});
+$('#rd-respList').addEventListener('click',function(e){
+  var d=e.target.closest('[data-del]'); if(!d) return;
+  var box=$('#rd-respList');
+  if(box.querySelectorAll('.rd-line2').length<=1){ 
+    [].forEach.call(box.querySelectorAll('input,select'),function(el){if(el.tagName==='SELECT')el.value='著';else el.value='';});
+    return;
+  }
+  d.parentNode.parentNode.removeChild(d.parentNode);
+});
+$('#rd-cat').addEventListener('change',syncCat);
+$('#rd-mkc').addEventListener('click',aiCite);
  $('#rd-cpc').addEventListener('click',function(){
   var t=$('#rd-cite').textContent.replace(/^引用脚注：/,'');
   if(navigator.clipboard)navigator.clipboard.writeText(t);
@@ -1576,11 +1826,17 @@ html::-webkit-scrollbar-track{background:transparent}
  $('#rd-cancel').addEventListener('click',function(){$('#rd-maskAdd').classList.remove('on');});
  $('#rd-save').addEventListener('click',function(){
   var title=$('#rd-title').value.trim(); if(!title){toast('请填书名');return;}
+  var d=collectForm();
+  var NOAUTH=['古籍·刻本','古籍·点校','古籍·影印','地方志'];
+  if(!d.resp.length&&NOAUTH.indexOf(d.cat)<0){toast('请至少填一位责任者');return;}
+  var shown=$('#rd-cite').textContent.replace(/^引用脚注：/,'').trim();
+  var citeTxt=(aiShown&&shown&&shown!=='填完上面信息后点「生成脚注」。')?normCite(shown):buildCite();
   var data={cover:cover,sc:coverColor,title:title,
-   author:$('#rd-author').value.trim(),year:$('#rd-year').value.trim(),
-   place:$('#rd-place').value.trim(),press:$('#rd-press').value.trim(),
-   cat:$('#rd-cat').value,note:$('#rd-note').value.trim(),
-   cite:normCite($('#rd-cite').textContent.replace(/^引用脚注：/,''))};
+   author:respNames(d.resp),year:d.year,
+   place:d.place,press:d.press,
+   cat:d.cat,note:$('#rd-note').value.trim(),
+   resp:d.resp,ser:d.ser,col:d.col,era:d.era,vol:d.vol,page:d.page,sec:d.sec,
+   cite:citeTxt};
   if(editId){
     for(var i=0;i<books.length;i++){ if(books[i].id===editId){ for(var k in data) books[i][k]=data[k]; break; } }
     toast('已保存修改');
@@ -1746,5 +2002,27 @@ html::-webkit-scrollbar-track{background:transparent}
     var b=document.getElementById('__navbar'); if(b) b.style.width='0';
   });
 })();</script>
+<script>
+/* __MOBILE_V64__ 抽屉导航开关 */
+(function(){
+ var b=document.getElementById('ljBurger'), s=document.getElementById('ljScrim'),
+     r=document.querySelector('.rail');
+ if(!b||!s||!r) return;
+ function set(o){
+   if(o) r.classList.add('open'); else r.classList.remove('open');
+   if(o) s.classList.add('on'); else s.classList.remove('on');
+   b.setAttribute('aria-expanded', o?'true':'false');
+ }
+ b.addEventListener('click',function(e){ e.stopPropagation(); set(!r.classList.contains('open')); });
+ s.addEventListener('click',function(){ set(false); });
+ r.addEventListener('click',function(e){ if(e.target.closest('a')) set(false); });
+ document.addEventListener('keydown',function(e){ if(e.key==='Escape') set(false); });
+ var t;
+ window.addEventListener('resize',function(){
+   clearTimeout(t);
+   t=setTimeout(function(){ if(window.innerWidth>1024) set(false); },150);
+ });
+})();
+</script>
 </body>
 </html>
