@@ -1228,6 +1228,63 @@ html.lj-intro-on,html.lj-intro-on *{cursor:none!important}
 
 
 
+<!-- /* __NOAUTOFILL_V62__G */ 自动填充守卫：浏览器会把 AI 配置里的 Base URL / Key 串进邮箱、关键词等框，这里清掉「用户从未输入却已出现」的值 -->
+<script>(function(){
+  var AIID={ljaiBase:1,ljaiKey:1,ljaiModel:1};
+  function aiVals(){ try{ var o=JSON.parse(localStorage.getItem('luojian.ai')||'{}');
+    return [o.base,o.key,o.model].filter(function(x){var s=String(x||'');return s.length>3&&s.length<200;}); }catch(e){ return []; } }
+  function isText(el){
+    if(el.tagName==='TEXTAREA') return true;
+    var ty=(el.getAttribute('type')||'text').toLowerCase();
+    return ty===''||ty==='text'||ty==='search'||ty==='url'||ty==='tel'||ty==='email';
+  }
+  function suspicious(v,av){
+    if(!v) return false;
+    if(/^https?:\/\/[^\s\u4e00-\u9fa5]{4,120}$/.test(v)) return true;
+    for(var i=0;i<av.length;i++){ if(av[i]===v) return true; }
+    return false;
+  }
+  function wipe(el){
+    el.value='';
+    try{ el.dispatchEvent(new Event('input',{bubbles:true})); }catch(e){}
+  }
+  function clean(){
+    var av=aiVals(), els=document.querySelectorAll('input,textarea'), n=0;
+    for(var i=0;i<els.length;i++){
+      var el=els[i];
+      if(el.id&&AIID[el.id]) continue;
+      if(el.getAttribute('data-lju')==='1') continue;
+      if(!isText(el)) continue;
+      if(suspicious(el.value||'',av)){ wipe(el); n++; }
+    }
+    return n;
+  }
+  ['keydown','beforeinput','paste','compositionstart','drop'].forEach(function(t){
+    document.addEventListener(t,function(e){
+      var el=e.target;
+      if(el&&el.setAttribute) el.setAttribute('data-lju','1');
+    },true);
+  });
+  document.addEventListener('focusin',function(e){
+    var el=e.target;
+    if(!el||!el.getAttribute||el.getAttribute('data-lju')==='1') return;
+    if(el.id&&AIID[el.id]) return;
+    if(!isText(el)) return;
+    if(suspicious(el.value||'',aiVals())) wipe(el);
+  },true);
+  function keyMask(){
+    var k=document.getElementById('ljaiKey'); if(!k) return;
+    var ok=window.CSS&&CSS.supports&&(CSS.supports('-webkit-text-security','disc')||CSS.supports('text-security','disc'));
+    if(!ok){ try{ k.type='password'; }catch(e){} }
+  }
+  function boot(){ keyMask(); setTimeout(clean,80); setTimeout(clean,700);
+    setTimeout(clean,2000); window.addEventListener('load',function(){ setTimeout(clean,120); }); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot);
+  else boot();
+})();</script>
+
+<!-- /* __KEYMASK_V62__ */ Key 框改成 type=text 后，用 CSS 圆点遮蔽代替 password 的点，这样浏览器密码管理器不再接管 -->
+<style>.lj-keymask{-webkit-text-security:disc;text-security:disc;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em}</style>
 </head>
 <body>
 <div id="ljIntro" aria-hidden="true">
@@ -2507,11 +2564,12 @@ document.querySelectorAll('.nav-item').forEach(a=>{
       <option value="custom">自定义（接口需支持跨域）</option>
     </select>
     <label>API Base URL</label>
-    <input id="ljaiBase" type="text" placeholder="https://api.siliconflow.cn/v1">
+    <!-- /* __NOAUTOFILL_V62__A */ AI 配置三框去敏：Key 不再用 type=password（否则浏览器当成登录表单，把 Base URL 当用户名、Key 当密码记进密码管理器，再自动填到全站其它输入框） -->
+    <input id="ljaiBase" type="text" name="ljf-base" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="https://api.siliconflow.cn/v1" data-lj-noaf="1" data-form-type="other" data-lpignore="true">
     <label>API Key</label>
-    <input id="ljaiKey" type="password" placeholder="粘贴你的 Key">
+    <input id="ljaiKey" type="text" class="lj-keymask" name="ljf-key" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" data-lj-secret="1" placeholder="粘贴你的 Key" data-lj-noaf="1" data-form-type="other" data-lpignore="true">
     <label>模型名</label>
-    <input id="ljaiModel" type="text" placeholder="Qwen/Qwen2.5-7B-Instruct">
+    <input id="ljaiModel" type="text" name="ljf-model" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Qwen/Qwen2.5-7B-Instruct" data-lj-noaf="1" data-form-type="other" data-lpignore="true">
     <div class="ai-msg" id="ljaiMsg"></div>
     <div class="acts">
       <button id="ljaiTest">测试连接</button>
