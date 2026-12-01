@@ -805,6 +805,26 @@ html,body{overflow-x:hidden}
   .burger{left:10px;top:calc(10px + env(safe-area-inset-top))}
 }
 @media(hover:none){ .rd-book:hover,.btn:hover{transform:none} }
+/* __DATABACKUP_V66__ 全站数据备份入口 */
+.ljbk-toggle{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));
+  z-index:22;border:1px solid var(--line2);border-radius:999px;background:var(--card);
+  color:var(--ink2);font-size:11.5px;letter-spacing:.08em;padding:7px 13px;cursor:pointer;
+  box-shadow:0 3px 14px rgba(30,20,10,.10)}
+.ljbk-toggle:hover{color:var(--accent-d);border-color:var(--accent)}
+.ljbk-panel{display:none;position:fixed;right:14px;bottom:calc(52px + env(safe-area-inset-bottom));
+  z-index:23;width:min(320px,calc(100vw - 28px));background:var(--card);
+  border:1px solid var(--line);border-radius:14px;padding:14px 15px;
+  box-shadow:0 12px 40px rgba(30,20,10,.18)}
+.ljbk-panel.on{display:block}
+.ljbk-h{margin:0 0 8px;font-size:13px;letter-spacing:.12em;color:var(--accent-d)}
+.ljbk-p{margin:0 0 8px;font-size:11.5px;line-height:1.8;color:var(--ink2)}
+.ljbk-note{margin:0 0 11px;padding:8px 10px;border-radius:9px;background:color-mix(in srgb,var(--glass) 55%,transparent);
+  font-size:10.5px;line-height:1.75;color:var(--ink3)}
+.ljbk-acts{display:flex;gap:8px;flex-wrap:wrap}
+.ljbk-acts button{flex:1;min-width:118px;border:1px solid var(--line2);border-radius:999px;
+  background:none;color:var(--ink);padding:7px 11px;font-size:11.5px;cursor:pointer}
+.ljbk-acts button:first-child{background:var(--accent);border-color:var(--accent);color:#fff}
+.ljbk-msg{margin-top:9px;font-size:11px;line-height:1.7;color:var(--ink3);min-height:1em}
 </style>
 <!-- /* __NOAUTOFILL_V62__G */ 自动填充守卫：浏览器会把 AI 配置里的 Base URL / Key 串进邮箱、关键词等框，这里清掉「用户从未输入却已出现」的值 -->
 <script>(function(){
@@ -1697,6 +1717,96 @@ render();
    clearTimeout(t);
    t=setTimeout(function(){ if(window.innerWidth>1024) set(false); },150);
  });
+})();
+</script>
+<script>
+/* __DATABACKUP_V66__ 一键导出 / 导入整站数据 */
+(function(){
+  var PREFIX='luojian.', SKIP={ 'luojian.ai':1 };  /* Key 不进备份文件 */
+  function $(s){return document.querySelector(s);}
+
+  var btn=document.createElement('button');
+  btn.className='ljbk-toggle'; btn.type='button'; btn.textContent='⇅ 数据备份';
+  var panel=document.createElement('div');
+  panel.className='ljbk-panel';
+  panel.innerHTML='<h3 class="ljbk-h">数 据 备 份 与 迁 移</h3>'
+    +'<p class="ljbk-p" id="ljbkStat"></p>'
+    +'<p class="ljbk-note">数据只存在当前浏览器、当前域名；换域名或清缓存就会空。导出的 JSON 可在新域名的任意页面一键导入。<b>出于安全，备份不含 AI 密钥</b>，新域名请重新填写。</p>'
+    +'<div class="ljbk-acts">'
+    +'<button type="button" id="ljbkOut">导出全部数据</button>'
+    +'<button type="button" id="ljbkIn">选择文件导入</button></div>'
+    +'<input type="file" id="ljbkFile" accept=".json,application/json" style="display:none">'
+    +'<div class="ljbk-msg" id="ljbkMsg"></div>';
+  document.body.appendChild(btn); document.body.appendChild(panel);
+
+  function msg(s){ var m=$('#ljbkMsg'); if(m) m.textContent=s; }
+  function stat(){
+    var n=0, bytes=0;
+    for(var i=0;i<localStorage.length;i++){
+      var k=localStorage.key(i);
+      if(!k||k.indexOf(PREFIX)!==0||SKIP[k]) continue;
+      n++; bytes+=(k.length+(localStorage.getItem(k)||'').length)*2;
+    }
+    var el=$('#ljbkStat');
+    if(el) el.innerHTML='当前域名共 <b>'+n+'</b> 项数据，约 <b>'+(bytes/1024).toFixed(1)+' KB</b>。';
+  }
+  btn.addEventListener('click',function(){ stat(); panel.classList.toggle('on'); });
+  document.addEventListener('click',function(e){
+    if(panel.classList.contains('on')&&!panel.contains(e.target)&&e.target!==btn) panel.classList.remove('on');
+  });
+
+  function pad(n){return (n<10?'0':'')+n;}
+  $('#ljbkOut').addEventListener('click',function(){
+    var data={}, n=0;
+    try{
+      for(var i=0;i<localStorage.length;i++){
+        var k=localStorage.key(i);
+        if(!k||k.indexOf(PREFIX)!==0||SKIP[k]) continue;
+        data[k]=localStorage.getItem(k); n++;
+      }
+      if(!n){ msg('没有可导出的数据。'); return; }
+      var pkg={__app:'luojian-backup',__ver:1,exportedAt:new Date().toISOString(),count:n,data:data};
+      var d=new Date(), stamp=d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate());
+      var blob=new Blob([JSON.stringify(pkg,null,2)],{type:'application/json;charset=utf-8'});
+      var url=URL.createObjectURL(blob), a=document.createElement('a');
+      a.href=url; a.download='珞简-数据备份-'+stamp+'.json';
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); },1500);
+      msg('已导出 '+n+' 项，文件已开始下载。请妥善保管。');
+    }catch(e){ msg('导出失败：'+(e&&e.message||e)); }
+  });
+
+  var file=$('#ljbkFile');
+  $('#ljbkIn').addEventListener('click',function(){ file.click(); });
+  file.addEventListener('change',function(){
+    var f=file.files&&file.files[0]; if(!f)return;
+    var fr=new FileReader();
+    fr.onload=function(){
+      var pkg;
+      try{ pkg=JSON.parse(String(fr.result)); }
+      catch(e){ msg('导入失败：文件不是有效的 JSON。'); return; }
+      if(!pkg||pkg.__app!=='luojian-backup'||!pkg.data||typeof pkg.data!=='object'){
+        msg('导入失败：这不是珞简的数据备份文件。'); return;
+      }
+      var keys=Object.keys(pkg.data).filter(function(k){return k.indexOf(PREFIX)===0&&!SKIP[k];});
+      if(!keys.length){ msg('备份里没有可导入的数据。'); return; }
+      if(!window.confirm('将导入 '+keys.length+' 项数据并覆盖当前域名下的同名数据（其它数据保留）。继续吗？')){
+        msg('已取消。'); return;
+      }
+      var ok=0, fail=0;
+      keys.forEach(function(k){
+        try{ localStorage.setItem(k,String(pkg.data[k])); ok++; }
+        catch(e){ fail++; }
+      });
+      msg('已导入 '+ok+' 项'+(fail?('，失败 '+fail+' 项（可能是浏览器存储已满）'):'')+'，即将刷新…');
+      stat();
+      /* __LJBK_TEST__ 仅供无头探针关掉自动刷新，避免虚拟时间下反复 reload */
+      if(!window.__LJBK_TEST__) setTimeout(function(){ location.reload(); },900);
+    };
+    fr.onerror=function(){ msg('导入失败：文件读取出错。'); };
+    fr.readAsText(f,'utf-8');
+    file.value='';
+  });
 })();
 </script>
 </body>
