@@ -830,6 +830,8 @@ body{background-position:var(--paper-pos,0 0)}
 
 
 
+<!-- /* __KEYMASK_V62__ */ Key 框改成 type=text 后，用 CSS 圆点遮蔽代替 password 的点，这样浏览器密码管理器不再接管 -->
+<style>.lj-keymask{-webkit-text-security:disc;text-security:disc;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em}</style>
 <!-- /* __NOAUTOFILL_V62__G */ 自动填充守卫：浏览器会把 AI 配置里的 Base URL / Key 串进邮箱、关键词等框，这里清掉「用户从未输入却已出现」的值 -->
 <script>(function(){
   var AIID={ljaiBase:1,ljaiKey:1,ljaiModel:1};
@@ -885,8 +887,6 @@ body{background-position:var(--paper-pos,0 0)}
   else boot();
 })();</script>
 
-<!-- /* __KEYMASK_V62__ */ Key 框改成 type=text 后，用 CSS 圆点遮蔽代替 password 的点，这样浏览器密码管理器不再接管 -->
-<style>.lj-keymask{-webkit-text-security:disc;text-security:disc;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em}</style>
 </head>
 <body>
 
@@ -997,7 +997,7 @@ body{background-position:var(--paper-pos,0 0)}
   <div class="stage" id="stage">
     <span id="qidx"></span><span id="qbank"></span><span id="timer"></span>
     <div id="qtext"></div><div id="qtips"></div>
-    <div id="answerbox"><textarea id="myAnswer" autocomplete="off" data-lj-noaf="1" data-form-type="other" data-lpignore="true"></textarea><button id="aiReview">✦ AI 点评此题</button>
+    <div id="answerbox"><textarea id="myAnswer" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1"></textarea><button id="aiReview">✦ AI 点评此题</button>
       <span id="aiReviewHint"></span><div id="aiReviewOut"></div></div>
     <div id="ratebox"><div id="dims"></div><button id="next"></button><button id="report">✦ 看本次报告</button></div>
   </div>
@@ -1020,7 +1020,7 @@ body{background-position:var(--paper-pos,0 0)}
       </div>
       <div class="field" style="margin-top:12px">
         <label>个 人 简 介 <span class="hint" style="font-weight:400">（可选，越具体，问得越准）</span></label>
-        <textarea class="lj iv-intro" id="ivintro" placeholder="例：武汉大学历史学院中国史硕士，研究方向宋史；在湖北省博物馆实习三个月，整理清代文书 1200 余件；英语 CET-6 580。" autocomplete="off" data-lj-noaf="1" data-form-type="other" data-lpignore="true"></textarea>
+        <textarea class="lj iv-intro" id="ivintro" placeholder="例：武汉大学历史学院中国史硕士，研究方向宋史；在湖北省博物馆实习三个月，整理清代文书 1200 余件；英语 CET-6 580。" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1"></textarea>
         <div class="row" style="margin-top:8px">
           <button class="btn ghost sm" id="ivfromres">从「简历打磨」带入</button>
           <span class="hint" id="ivintroHint">配了 AI Key 时，问题会依据简介生成</span>
@@ -1035,7 +1035,7 @@ body{background-position:var(--paper-pos,0 0)}
       <div class="ivprog"><span id="ivprog">尚未开始</span><span id="ivdurhint"></span></div>
       <div class="ivlog" id="ivlog"></div>
       <div class="ivinput" id="ivinput">
-        <textarea class="lj" id="ivans" placeholder="把你的回答写在这里，像真的说出口那样……" autocomplete="off" data-lj-noaf="1" data-form-type="other" data-lpignore="true"></textarea>
+        <textarea class="lj" id="ivans" placeholder="把你的回答写在这里，像真的说出口那样……" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1"></textarea>
         <div class="row" style="margin-top:10px">
           <button class="btn" id="ivsend">✦ 回 答</button>
           <button class="btn ghost sm" id="ivskip">这 题 跳 过</button>
@@ -1602,11 +1602,11 @@ document.getElementById('reset').addEventListener('click',function(){
     </select>
     <label>API Base URL</label>
     <!-- /* __NOAUTOFILL_V62__A */ AI 配置三框去敏：Key 不再用 type=password（否则浏览器当成登录表单，把 Base URL 当用户名、Key 当密码记进密码管理器，再自动填到全站其它输入框） -->
-    <input id="ljaiBase" type="text" name="ljf-base" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="https://api.siliconflow.cn/v1" data-lj-noaf="1" data-form-type="other" data-lpignore="true">
+    <input id="ljaiBase" type="text" name="ljf-base" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="https://api.siliconflow.cn/v1" data-lj-noaf="1">
     <label>API Key</label>
-    <input id="ljaiKey" type="text" class="lj-keymask" name="ljf-key" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" data-lj-secret="1" placeholder="粘贴你的 Key" data-lj-noaf="1" data-form-type="other" data-lpignore="true">
+    <input id="ljaiKey" type="text" class="lj-keymask" name="ljf-key" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" data-lj-secret="1" placeholder="粘贴你的 Key" data-lj-noaf="1">
     <label>模型名</label>
-    <input id="ljaiModel" type="text" name="ljf-model" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Qwen/Qwen2.5-7B-Instruct" data-lj-noaf="1" data-form-type="other" data-lpignore="true">
+    <input id="ljaiModel" type="text" name="ljf-model" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Qwen/Qwen2.5-7B-Instruct" data-lj-noaf="1">
     <div class="ai-msg" id="ljaiMsg"></div>
     <div class="acts">
       <button id="ljaiTest">测试连接</button>

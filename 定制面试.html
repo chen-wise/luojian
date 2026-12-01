@@ -912,6 +912,8 @@ body{background-position:var(--paper-pos,0 0)}
 :root[data-theme="zimo"] .btn.docx{background:color-mix(in srgb,var(--accent) 18%,transparent)!important;
   color:var(--accent-d);border-color:var(--accent)}
 </style>
+<!-- /* __KEYMASK_V62__ */ Key 框改成 type=text 后，用 CSS 圆点遮蔽代替 password 的点，这样浏览器密码管理器不再接管 -->
+<style>.lj-keymask{-webkit-text-security:disc;text-security:disc;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em}</style>
 <!-- /* __NOAUTOFILL_V62__G */ 自动填充守卫：浏览器会把 AI 配置里的 Base URL / Key 串进邮箱、关键词等框，这里清掉「用户从未输入却已出现」的值 -->
 <script>(function(){
   var AIID={ljaiBase:1,ljaiKey:1,ljaiModel:1};
@@ -967,8 +969,6 @@ body{background-position:var(--paper-pos,0 0)}
   else boot();
 })();</script>
 
-<!-- /* __KEYMASK_V62__ */ Key 框改成 type=text 后，用 CSS 圆点遮蔽代替 password 的点，这样浏览器密码管理器不再接管 -->
-<style>.lj-keymask{-webkit-text-security:disc;text-security:disc;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em}</style>
 </head>
 <body>
 
@@ -1079,14 +1079,14 @@ body{background-position:var(--paper-pos,0 0)}
           <button class="lj" id="cf-import" type="button">从「简历打磨」导入</button>
           <span class="cf-hint" id="cf-imp-hint">没有填写过简历也可直接手写</span>
         </div>
-        <textarea id="cf-me" class="lj" placeholder="例：武汉大学历史学院硕士，中国史方向；博物馆实习整理清代文书 1200 余件；校会学术部部长，办过 6 期论坛……" autocomplete="off" data-lj-noaf="1" data-form-type="other" data-lpignore="true"></textarea>
+        <textarea id="cf-me" class="lj" placeholder="例：武汉大学历史学院硕士，中国史方向；博物馆实习整理清代文书 1200 余件；校会学术部部长，办过 6 期论坛……" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1"></textarea>
       </section>
       <section class="cf-card">
         <h3>② 面试岗位信息</h3>
         <div class="cf-tools">
           <span class="cf-hint">粘贴招聘公告里的岗位职责与任职要求，越具体越好</span>
         </div>
-        <textarea id="cf-job" class="lj" placeholder="例：游戏剧情策划校招｜职责：负责世界观设定、角色对白与任务文本；要求：中文/历史相关专业，有完整叙事作品，熟悉二次元用户，文档能力……" autocomplete="off" data-lj-noaf="1" data-form-type="other" data-lpignore="true"></textarea>
+        <textarea id="cf-job" class="lj" placeholder="例：游戏剧情策划校招｜职责：负责世界观设定、角色对白与任务文本；要求：中文/历史相关专业，有完整叙事作品，熟悉二次元用户，文档能力……" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1"></textarea>
       </section>
     </div>
 
@@ -1392,11 +1392,11 @@ function toast(msg,kind){
     </select>
     <label>API Base URL</label>
     <!-- /* __NOAUTOFILL_V62__A */ AI 配置三框去敏：Key 不再用 type=password（否则浏览器当成登录表单，把 Base URL 当用户名、Key 当密码记进密码管理器，再自动填到全站其它输入框） -->
-    <input id="ljaiBase" type="text" name="ljf-base" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="https://api.siliconflow.cn/v1" data-lj-noaf="1" data-form-type="other" data-lpignore="true">
+    <input id="ljaiBase" type="text" name="ljf-base" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="https://api.siliconflow.cn/v1" data-lj-noaf="1">
     <label>API Key</label>
-    <input id="ljaiKey" type="text" class="lj-keymask" name="ljf-key" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" data-lj-secret="1" placeholder="粘贴你的 Key" data-lj-noaf="1" data-form-type="other" data-lpignore="true">
+    <input id="ljaiKey" type="text" class="lj-keymask" name="ljf-key" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" data-lj-secret="1" placeholder="粘贴你的 Key" data-lj-noaf="1">
     <label>模型名</label>
-    <input id="ljaiModel" type="text" name="ljf-model" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Qwen/Qwen2.5-7B-Instruct" data-lj-noaf="1" data-form-type="other" data-lpignore="true">
+    <input id="ljaiModel" type="text" name="ljf-model" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Qwen/Qwen2.5-7B-Instruct" data-lj-noaf="1">
     <div class="ai-msg" id="ljaiMsg"></div>
     <div class="acts">
       <button id="ljaiTest">测试连接</button>

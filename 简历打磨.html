@@ -792,6 +792,8 @@ body{background-position:var(--paper-pos,0 0)}
 
 
 
+<!-- /* __KEYMASK_V62__ */ Key 框改成 type=text 后，用 CSS 圆点遮蔽代替 password 的点，这样浏览器密码管理器不再接管 -->
+<style>.lj-keymask{-webkit-text-security:disc;text-security:disc;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em}</style>
 <!-- /* __NOAUTOFILL_V62__G */ 自动填充守卫：浏览器会把 AI 配置里的 Base URL / Key 串进邮箱、关键词等框，这里清掉「用户从未输入却已出现」的值 -->
 <script>(function(){
   var AIID={ljaiBase:1,ljaiKey:1,ljaiModel:1};
@@ -847,8 +849,6 @@ body{background-position:var(--paper-pos,0 0)}
   else boot();
 })();</script>
 
-<!-- /* __KEYMASK_V62__ */ Key 框改成 type=text 后，用 CSS 圆点遮蔽代替 password 的点，这样浏览器密码管理器不再接管 -->
-<style>.lj-keymask{-webkit-text-security:disc;text-security:disc;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em}</style>
 </head>
 <body>
 
@@ -962,12 +962,12 @@ body{background-position:var(--paper-pos,0 0)}
       <div class="grid3">
         <div class="field">
           <label>姓 名</label>
-          <input class="lj" id="r-name" placeholder="张三" autocomplete="off" data-lj-noaf="1" data-form-type="other" data-lpignore="true">
+          <input class="lj" id="r-name" placeholder="张三" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1">
         </div>
         <div class="field">
           <label>求 职 岗 位</label>
           <select class="lj" id="r-post"></select>
-          <input class="lj" id="r-target" placeholder="填写岗位名，如：高校行政岗" style="display:none;margin-top:8px" autocomplete="off" data-lj-noaf="1" data-form-type="other" data-lpignore="true">
+          <input class="lj" id="r-target" placeholder="填写岗位名，如：高校行政岗" style="display:none;margin-top:8px" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1">
         </div>
         <div class="field">
           <label>政 治 面 貌</label>
@@ -981,15 +981,15 @@ body{background-position:var(--paper-pos,0 0)}
         </div>
         <div class="field">
           <label>手 机</label>
-          <input class="lj" id="r-phone" placeholder="138xxxxxxxx" autocomplete="off" data-lj-noaf="1" data-form-type="other" data-lpignore="true">
+          <input class="lj" id="r-phone" placeholder="138xxxxxxxx" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1">
         </div>
         <div class="field">
           <label>邮 箱</label>
-          <input class="lj" id="r-mail" placeholder="name@example.com" autocomplete="off" data-lj-noaf="1" data-form-type="other" data-lpignore="true">
+          <input class="lj" id="r-mail" placeholder="name@example.com" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1">
         </div>
         <div class="field">
           <label>所 在 城 市</label>
-          <input class="lj" id="r-city" placeholder="武汉" autocomplete="off" data-lj-noaf="1" data-form-type="other" data-lpignore="true">
+          <input class="lj" id="r-city" placeholder="武汉" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1">
         </div>
       </div>
     </section>
@@ -1025,16 +1025,16 @@ body{background-position:var(--paper-pos,0 0)}
         <div class="grid2">
           <div class="field" style="margin:0">
             <label>外 语</label>
-            <input class="lj" id="r-lang" placeholder="CET-6 580；可读英文史学专著" autocomplete="off" data-lj-noaf="1" data-form-type="other" data-lpignore="true">
+            <input class="lj" id="r-lang" placeholder="CET-6 580；可读英文史学专著" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1">
           </div>
           <div class="field" style="margin:0">
             <label>数 字 工 具</label>
-            <input class="lj" id="r-tech" placeholder="Zotero、CBDB、QGIS、Excel 数据透视表" autocomplete="off" data-lj-noaf="1" data-form-type="other" data-lpignore="true">
+            <input class="lj" id="r-tech" placeholder="Zotero、CBDB、QGIS、Excel 数据透视表" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1">
           </div>
         </div>
         <div class="field" style="margin-top:12px;margin-bottom:0">
           <label>荣 誉 / 证书</label>
-          <input class="lj" id="r-honor" placeholder="教师资格证（高中历史）、普通话二级甲等" autocomplete="off" data-lj-noaf="1" data-form-type="other" data-lpignore="true">
+          <input class="lj" id="r-honor" placeholder="教师资格证（高中历史）、普通话二级甲等" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1">
         </div>
       </div>
 
@@ -1391,7 +1391,7 @@ function renderGroup(g){
         var full=(j>=2);
         return '<div class="field" style="margin:0'+(full?';grid-column:1 / -1':'')+'">'
           +'<label>'+esc(c[1])+'</label>'
-          +'<input class="lj" data-g="'+g+'" data-i="'+i+'" data-k="'+c[0]+'" value="'+esc(it[c[0]]||'')+'" placeholder="'+esc(c[2])+'" autocomplete="off" data-lj-noaf="1" data-form-type="other" data-lpignore="true">'
+          +'<input class="lj" data-g="'+g+'" data-i="'+i+'" data-k="'+c[0]+'" value="'+esc(it[c[0]]||'')+'" placeholder="'+esc(c[2])+'" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1">'
           +'</div>';
       }).join('')
       +'</div></div>';
@@ -2081,11 +2081,11 @@ renderAll();
     </select>
     <label>API Base URL</label>
     <!-- /* __NOAUTOFILL_V62__A */ AI 配置三框去敏：Key 不再用 type=password（否则浏览器当成登录表单，把 Base URL 当用户名、Key 当密码记进密码管理器，再自动填到全站其它输入框） -->
-    <input id="ljaiBase" type="text" name="ljf-base" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="https://api.siliconflow.cn/v1" data-lj-noaf="1" data-form-type="other" data-lpignore="true">
+    <input id="ljaiBase" type="text" name="ljf-base" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="https://api.siliconflow.cn/v1" data-lj-noaf="1">
     <label>API Key</label>
-    <input id="ljaiKey" type="text" class="lj-keymask" name="ljf-key" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" data-lj-secret="1" placeholder="粘贴你的 Key" data-lj-noaf="1" data-form-type="other" data-lpignore="true">
+    <input id="ljaiKey" type="text" class="lj-keymask" name="ljf-key" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" data-lj-secret="1" placeholder="粘贴你的 Key" data-lj-noaf="1">
     <label>模型名</label>
-    <input id="ljaiModel" type="text" name="ljf-model" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Qwen/Qwen2.5-7B-Instruct" data-lj-noaf="1" data-form-type="other" data-lpignore="true">
+    <input id="ljaiModel" type="text" name="ljf-model" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Qwen/Qwen2.5-7B-Instruct" data-lj-noaf="1">
     <div class="ai-msg" id="ljaiMsg"></div>
     <div class="acts">
       <button id="ljaiTest">测试连接</button>

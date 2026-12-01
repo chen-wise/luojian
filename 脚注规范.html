@@ -814,6 +814,8 @@ body{background-position:var(--paper-pos,0 0)}
 
 
 
+<!-- /* __KEYMASK_V62__ */ Key 框改成 type=text 后，用 CSS 圆点遮蔽代替 password 的点，这样浏览器密码管理器不再接管 -->
+<style>.lj-keymask{-webkit-text-security:disc;text-security:disc;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em}</style>
 <!-- /* __NOAUTOFILL_V62__G */ 自动填充守卫：浏览器会把 AI 配置里的 Base URL / Key 串进邮箱、关键词等框，这里清掉「用户从未输入却已出现」的值 -->
 <script>(function(){
   var AIID={ljaiBase:1,ljaiKey:1,ljaiModel:1};
@@ -869,8 +871,6 @@ body{background-position:var(--paper-pos,0 0)}
   else boot();
 })();</script>
 
-<!-- /* __KEYMASK_V62__ */ Key 框改成 type=text 后，用 CSS 圆点遮蔽代替 password 的点，这样浏览器密码管理器不再接管 -->
-<style>.lj-keymask{-webkit-text-security:disc;text-security:disc;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em}</style>
 </head>
 <body>
 
@@ -980,7 +980,7 @@ body{background-position:var(--paper-pos,0 0)}
         <h3>粘 贴 引 文</h3>
         <span class="hint">一行一条，逐条处理；导入 docx 后可一键改脚注并导出</span>
       </div>
-      <textarea class="lj" id="src" placeholder="例：赵景深：《文坛忆旧》,上海：北新书局，1948年，第43页。&#10;一行一条，可一次粘多条；半角逗号、缺字、多余空格都会自动规范。" autocomplete="off" data-lj-noaf="1" data-form-type="other" data-lpignore="true"></textarea>
+      <textarea class="lj" id="src" placeholder="例：赵景深：《文坛忆旧》,上海：北新书局，1948年，第43页。&#10;一行一条，可一次粘多条；半角逗号、缺字、多余空格都会自动规范。" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1"></textarea>
 
       <div class="tries" id="tries"></div>
 
@@ -2404,11 +2404,11 @@ SRC.addEventListener('keydown',function(e){
     </select>
     <label>API Base URL</label>
     <!-- /* __NOAUTOFILL_V62__A */ AI 配置三框去敏：Key 不再用 type=password（否则浏览器当成登录表单，把 Base URL 当用户名、Key 当密码记进密码管理器，再自动填到全站其它输入框） -->
-    <input id="ljaiBase" type="text" name="ljf-base" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="https://api.siliconflow.cn/v1" data-lj-noaf="1" data-form-type="other" data-lpignore="true">
+    <input id="ljaiBase" type="text" name="ljf-base" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="https://api.siliconflow.cn/v1" data-lj-noaf="1">
     <label>API Key</label>
-    <input id="ljaiKey" type="text" class="lj-keymask" name="ljf-key" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" data-lj-secret="1" placeholder="粘贴你的 Key" data-lj-noaf="1" data-form-type="other" data-lpignore="true">
+    <input id="ljaiKey" type="text" class="lj-keymask" name="ljf-key" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" data-lj-secret="1" placeholder="粘贴你的 Key" data-lj-noaf="1">
     <label>模型名</label>
-    <input id="ljaiModel" type="text" name="ljf-model" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Qwen/Qwen2.5-7B-Instruct" data-lj-noaf="1" data-form-type="other" data-lpignore="true">
+    <input id="ljaiModel" type="text" name="ljf-model" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Qwen/Qwen2.5-7B-Instruct" data-lj-noaf="1">
     <div class="ai-msg" id="ljaiMsg"></div>
     <div class="acts">
       <button id="ljaiTest">测试连接</button>

@@ -758,6 +758,8 @@ body{background-position:var(--paper-pos,0 0)}
 
 
 
+<!-- /* __KEYMASK_V62__ */ Key 框改成 type=text 后，用 CSS 圆点遮蔽代替 password 的点，这样浏览器密码管理器不再接管 -->
+<style>.lj-keymask{-webkit-text-security:disc;text-security:disc;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em}</style>
 <!-- /* __NOAUTOFILL_V62__G */ 自动填充守卫：浏览器会把 AI 配置里的 Base URL / Key 串进邮箱、关键词等框，这里清掉「用户从未输入却已出现」的值 -->
 <script>(function(){
   var AIID={ljaiBase:1,ljaiKey:1,ljaiModel:1};
@@ -813,8 +815,6 @@ body{background-position:var(--paper-pos,0 0)}
   else boot();
 })();</script>
 
-<!-- /* __KEYMASK_V62__ */ Key 框改成 type=text 后，用 CSS 圆点遮蔽代替 password 的点，这样浏览器密码管理器不再接管 -->
-<style>.lj-keymask{-webkit-text-security:disc;text-security:disc;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em}</style>
 </head>
 <body>
 
@@ -932,21 +932,21 @@ body{background-position:var(--paper-pos,0 0)}
       <div class="grid2">
         <div class="field" style="margin:0">
           <label>题 目</label>
-          <input class="lj" id="f-title" placeholder="例：南宋建炎年间的江淮防务与地方武力" autocomplete="off" data-lj-noaf="1" data-form-type="other" data-lpignore="true">
+          <input class="lj" id="f-title" placeholder="例：南宋建炎年间的江淮防务与地方武力" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1">
         </div>
         <div class="field" style="margin:0">
           <label>核 心 问 题（一句）</label>
-          <input class="lj" id="f-q" placeholder="例：建炎年间朝廷为何默许地方武装的合法化" autocomplete="off" data-lj-noaf="1" data-form-type="other" data-lpignore="true">
+          <input class="lj" id="f-q" placeholder="例：建炎年间朝廷为何默许地方武装的合法化" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1">
         </div>
       </div>
       <div class="grid2" style="margin-top:13px">
         <div class="field" style="margin:0">
           <label>核 心 史 料</label>
-          <input class="lj" id="f-src" placeholder="例：《建炎以来系年要录》、南宋江淮地区方志" autocomplete="off" data-lj-noaf="1" data-form-type="other" data-lpignore="true">
+          <input class="lj" id="f-src" placeholder="例：《建炎以来系年要录》、南宋江淮地区方志" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1">
         </div>
         <div class="field" style="margin:0">
           <label>预 期 结 论</label>
-          <input class="lj" id="f-conc" placeholder="例：合法化是财政与军事压力下的权宜，非政策转向" autocomplete="off" data-lj-noaf="1" data-form-type="other" data-lpignore="true">
+          <input class="lj" id="f-conc" placeholder="例：合法化是财政与军事压力下的权宜，非政策转向" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1">
         </div>
       </div>
     </section>
@@ -1062,11 +1062,11 @@ function renderOl(){
   }
   secs.forEach(function(s,si){
     h+='<div class="sec-blk"><div class="sec-h">'
-      +'<input class="secin" data-si="'+si+'" value="'+esc(s.h)+'" placeholder="小节标题" autocomplete="off" data-lj-noaf="1" data-form-type="other" data-lpignore="true">'
+      +'<input class="secin" data-si="'+si+'" value="'+esc(s.h)+'" placeholder="小节标题" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1">'
       +'</div>';
     s.pts.forEach(function(p,pi){
       h+='<div class="pt"><span class="pt-n">'+(pi+1)+'</span>'
-        +'<textarea class="ptin" data-si="'+si+'" data-pi="'+pi+'" rows="1" placeholder="写要点，一句话一条" autocomplete="off" data-lj-noaf="1" data-form-type="other" data-lpignore="true">'+esc(p)+'</textarea>'
+        +'<textarea class="ptin" data-si="'+si+'" data-pi="'+pi+'" rows="1" placeholder="写要点，一句话一条" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1">'+esc(p)+'</textarea>'
         +'<button class="del" data-si="'+si+'" data-pi="'+pi+'" title="删除">×</button></div>';
     });
     h+='<button class="addpt" data-si="'+si+'">＋ 加一条要点</button>';
@@ -1429,11 +1429,11 @@ document.getElementById('dl').addEventListener('click',function(){
     </select>
     <label>API Base URL</label>
     <!-- /* __NOAUTOFILL_V62__A */ AI 配置三框去敏：Key 不再用 type=password（否则浏览器当成登录表单，把 Base URL 当用户名、Key 当密码记进密码管理器，再自动填到全站其它输入框） -->
-    <input id="ljaiBase" type="text" name="ljf-base" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="https://api.siliconflow.cn/v1" data-lj-noaf="1" data-form-type="other" data-lpignore="true">
+    <input id="ljaiBase" type="text" name="ljf-base" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="https://api.siliconflow.cn/v1" data-lj-noaf="1">
     <label>API Key</label>
-    <input id="ljaiKey" type="text" class="lj-keymask" name="ljf-key" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" data-lj-secret="1" placeholder="粘贴你的 Key" data-lj-noaf="1" data-form-type="other" data-lpignore="true">
+    <input id="ljaiKey" type="text" class="lj-keymask" name="ljf-key" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" data-lj-secret="1" placeholder="粘贴你的 Key" data-lj-noaf="1">
     <label>模型名</label>
-    <input id="ljaiModel" type="text" name="ljf-model" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Qwen/Qwen2.5-7B-Instruct" data-lj-noaf="1" data-form-type="other" data-lpignore="true">
+    <input id="ljaiModel" type="text" name="ljf-model" autocomplete="off" data-form-type="other" data-lpignore="true" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Qwen/Qwen2.5-7B-Instruct" data-lj-noaf="1">
     <div class="ai-msg" id="ljaiMsg"></div>
     <div class="acts">
       <button id="ljaiTest">测试连接</button>
