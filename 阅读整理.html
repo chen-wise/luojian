@@ -885,6 +885,12 @@ html,body{overflow-x:hidden}
   .burger{left:10px;top:calc(10px + env(safe-area-inset-top))}
 }
 @media(hover:none){ .rd-book:hover,.btn:hover{transform:none} }
+/* __THREAD_V65__ 行文脉络：序言 / 尾声 / 小字备注 */
+.rd-node.special>.rd-line2 .rd-lbl{color:var(--accent-d)}
+.rd-note{display:flex;align-items:center;gap:8px;margin:5px 0 0 46px}
+.rd-note>span{font-size:10.5px;letter-spacing:.06em;color:var(--ink3);white-space:nowrap;opacity:.82}
+.rd-note input{flex:1;min-width:0;font-size:11.5px;color:var(--ink3)}
+.rd-note input::placeholder{font-size:11px}
 </style>
 <!-- /* __NOAUTOFILL_V62__G */ 自动填充守卫：浏览器会把 AI 配置里的 Base URL / Key 串进邮箱、关键词等框，这里清掉「用户从未输入却已出现」的值 -->
 <script>(function(){
@@ -1155,7 +1161,9 @@ html,body{overflow-x:hidden}
       <h4>核 心 观 点</h4><textarea id="rd-kcore" placeholder="这本书最主要的论点是什么？" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1"></textarea>
       <h4>行 文 脉 络</h4>
       <div class="rd-map" id="rd-chapterList"></div>
+      <button class="rd-additem" id="rd-preAdd" type="button">＋ 序言</button>
       <button class="rd-additem" id="rd-chapterAdd" type="button">＋ 新增一章</button>
+      <button class="rd-additem" id="rd-postAdd" type="button">＋ 尾声 / 结语</button>
       <h4>章 节 摘 抄 及 批 注</h4>
       <div class="rd-ex" id="rd-excerptList"></div>
       <button class="rd-additem" id="rd-excerptAdd" type="button">＋ 添加一条</button>
@@ -1859,6 +1867,7 @@ $('#rd-mkc').addEventListener('click',aiCite);
     cur.kn.map=(old.length?old:['']).map(function(x){return {t:x||'',subs:[]};});
   }
   if(!cur.kn.map.length) cur.kn.map=[{t:'',subs:[]}];
+  cur.kn.map.forEach(function(c){ if(!c.role)c.role='ch'; if(c.note==null)c.note=''; });   /* __THREAD_V65__ */
   if(!Array.isArray(cur.kn.excerptList)) cur.kn.excerptList=cur.kn.excerpt?[{t:cur.kn.excerpt,n:''}]:[];
   if(!cur.kn.excerptList.length) cur.kn.excerptList=[{t:'',n:''}];
   $('#rd-kh').textContent=cur.title||'读书笔记';
@@ -1870,19 +1879,23 @@ $('#rd-mkc').addEventListener('click',aiCite);
  });
  function renderMap(){
   var box=$('#rd-chapterList'); if(!cur)return;
-  var map=cur.kn.map||[];
+  var map=cur.kn.map||[], chNo=0;
   box.innerHTML=map.map(function(ch,i){
+    var role=ch.role||'ch';
+    var label=role==='pre'?'序 言':(role==='post'?'尾声 / 结语':('第 '+(++chNo)+' 章'));
     var subs=(ch.subs||[]).map(function(sv,j){
       return '<div class="rd-node sub"><div class="rd-line2">'
         +'<span class="rd-lbl">第 '+(j+1)+' 节</span>'
         +'<input class="rd-txt" data-sub="'+i+','+j+'" value="'+esc(sv||'')+'" placeholder="本节概要" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1">'
         +'<button class="rd-mini" data-delsub="'+i+','+j+'" type="button">删</button></div></div>';
     }).join('');
-    return '<div class="rd-node"><div class="rd-line2">'
-      +'<span class="rd-lbl">第 '+(i+1)+' 章</span>'
-      +'<input class="rd-txt" data-ch="'+i+'" value="'+esc(ch.t||'')+'" placeholder="本章概要：讲什么、如何推进" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1">'
+    return '<div class="rd-node'+(role!=='ch'?' special':'')+'"><div class="rd-line2">'
+      +'<span class="rd-lbl">'+label+'</span>'
+      +'<input class="rd-txt" data-ch="'+i+'" value="'+esc(ch.t||'')+'" placeholder="'+(role==='ch'?'本章概要：讲什么、如何推进':'这一部分的概要')+'" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1">'
       +'<button class="rd-mini" data-addsub="'+i+'" type="button">＋ 节</button>'
       +'<button class="rd-mini" data-delch="'+i+'" type="button">删</button></div>'
+      +'<div class="rd-note"><span>小字备注</span>'
+      +'<input class="rd-txt" data-note="'+i+'" value="'+esc(ch.note||'')+'" placeholder="一句话：为何这样安排、史料依据、写作提醒" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1"></div>'
       +'<div class="rd-subs">'+(subs||'')+'</div></div>';
   }).join('');
  }
@@ -1908,12 +1921,21 @@ $('#rd-mkc').addEventListener('click',aiCite);
     var p=el.getAttribute('data-sub').split(','); var i=parseInt(p[0],10),j=parseInt(p[1],10);
     if(map[i]&&map[i].subs)map[i].subs[j]=el.value;
   });
+  [].forEach.call($('#rd-chapterList').querySelectorAll('[data-note]'),function(el){
+    var i=parseInt(el.getAttribute('data-note'),10); if(map[i])map[i].note=el.value;
+  });   /* __THREAD_V65__ */
   var ts=$('#rd-excerptList').querySelectorAll('[data-ex]');
   var ns=$('#rd-excerptList').querySelectorAll('[data-exn]');
   cur.kn.excerptList=[].map.call(ts,function(t,i){return {t:t.value,n:ns[i]?ns[i].value:''};});
  }
+ $('#rd-preAdd').addEventListener('click',function(){
+  if(!cur)return; collectKn(); cur.kn.map.unshift({t:'',subs:[],note:'',role:'pre'}); renderMap();
+ });
  $('#rd-chapterAdd').addEventListener('click',function(){
-  if(!cur)return; collectKn(); cur.kn.map.push({t:'',subs:[]}); renderMap();
+  if(!cur)return; collectKn(); cur.kn.map.push({t:'',subs:[],note:'',role:'ch'}); renderMap();
+ });
+ $('#rd-postAdd').addEventListener('click',function(){
+  if(!cur)return; collectKn(); cur.kn.map.push({t:'',subs:[],note:'',role:'post'}); renderMap();
  });
  $('#rd-chapterList').addEventListener('click',function(e){
   if(!cur)return;

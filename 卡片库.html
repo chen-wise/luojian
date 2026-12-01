@@ -1047,7 +1047,9 @@ html,body{overflow-x:hidden}
         <div class="chips" id="bmode">
           <button class="chip on" data-m="kind">按史料类型</button>
           <button class="chip" data-m="folder">按文件夹</button>
+          <button class="chip" data-m="time">按时间顺序</button>
         </div>
+        <button class="btn ghost xs" id="timeOrder" type="button" style="display:none">正序（早→晚）</button>
         <span class="hint">同一课题的史料放进同一文件夹，写论文时一次找齐</span>
       </div>
       <div class="toolrow">
@@ -1117,6 +1119,7 @@ var curKind='正史';
 var editId=null;
 var filterVal='全部';
 var browseMode='kind';
+var timeAsc=true;   /* __CARDTIME_V65__ */
 var folders=[];
 var FKEY='luojian.folders.v1';
 
@@ -1236,7 +1239,8 @@ function render(){
   var q=(document.getElementById('q').value||'').trim().toLowerCase();
 
   var rows=items.filter(function(d){
-    if(browseMode==='kind'){
+    if(browseMode==='time'){ /* __CARDTIME_V65__ 全量，不按类型/文件夹筛 */ }
+    else if(browseMode==='kind'){
       if(filterVal!=='全部' && d.k!==filterVal) return false;
     }else{
       var fv=d.f||'未归档';
@@ -1247,6 +1251,13 @@ function render(){
     return hay.indexOf(q)>=0;
   });
 
+  if(browseMode==='time'){
+    rows.sort(function(a,b){
+      function yr(x){ var m=/(-?\d{3,4})/.exec(String((x&&x.y)||'')); return m?parseInt(m[1],10):99999; }
+      var ya=yr(a), yb=yr(b);
+      return timeAsc?(ya-yb):(yb-ya);
+    });
+  }
   document.getElementById('cnt').textContent=items.length+' 张'+(rows.length!==items.length?('　筛出 '+rows.length):'');
 
   if(!rows.length){
@@ -1338,6 +1349,8 @@ function fb(t){
 /* ---------- 筛选 ---------- */
 function renderFilters(){
   var box=document.getElementById('filters');
+  if(browseMode==='time'){ box.innerHTML=''; box.style.display='none'; return; }  /* __CARDTIME_V65__ */
+  box.style.display='';
   var all;
   if(browseMode==='kind'){
     all=['全部'].concat(KINDS);
@@ -1367,7 +1380,14 @@ function renderFilters(){
     browseMode=b.dataset.m;
     mb.querySelectorAll('.chip').forEach(function(x){x.classList.toggle('on',x===b);});
     filterVal='全部';
+    var to=document.getElementById('timeOrder'); if(to) to.style.display=(browseMode==='time')?'':'none';
     renderFilters(); render();
+  });
+  var to=document.getElementById('timeOrder');
+  if(to) to.addEventListener('click',function(){
+    timeAsc=!timeAsc;
+    to.textContent=timeAsc?'正序（早→晚）':'倒序（晚→早）';
+    render();
   });
   var nf=document.getElementById('f-newfolder');
   if(nf) nf.addEventListener('click',newFolder);

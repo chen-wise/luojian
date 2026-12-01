@@ -869,6 +869,26 @@ html,body{overflow-x:hidden}
   .burger{left:10px;top:calc(10px + env(safe-area-inset-top))}
 }
 @media(hover:none){ .rd-book:hover,.btn:hover{transform:none} }
+/* __HISTORY_V65__ 面试历史记录 */
+.ljhist-btn{border:1px solid var(--line2);background:var(--card);color:var(--ink2);
+  border-radius:999px;padding:4px 12px;font-size:11.5px;letter-spacing:.08em;cursor:pointer;
+  margin-left:10px;line-height:1.5}
+.ljhist-btn:hover{color:var(--accent-d);border-color:var(--accent)}
+.ljhist-mask{display:none;position:fixed;inset:0;z-index:60;background:rgba(28,23,18,.42);
+  align-items:center;justify-content:center;padding:18px}
+.ljhist-mask.on{display:flex}
+.ljhist-box{width:min(560px,100%);max-height:82vh;overflow:auto;background:var(--card);
+  border:1px solid var(--line);border-radius:16px;padding:18px 18px 16px;
+  box-shadow:0 18px 60px rgba(30,20,10,.22)}
+.ljhist-box h3{margin:0 0 4px;font-size:15px;letter-spacing:.12em;color:var(--accent-d)}
+.ljhist-tip{margin:0 0 12px;font-size:11px;color:var(--ink3);line-height:1.7}
+.ljhist-li{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px dashed var(--line);font-size:12px}
+.ljhist-d{color:var(--ink3);font-size:11px;white-space:nowrap}
+.ljhist-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.ljhist-li button{border:1px solid var(--line2);background:none;color:var(--ink2);
+  border-radius:999px;padding:3px 10px;font-size:11px;cursor:pointer}
+.ljhist-empty{padding:26px 0;text-align:center;color:var(--ink3);font-size:12px}
+.ljhist-x{float:right;border:0;background:none;color:var(--ink3);font-size:19px;cursor:pointer;line-height:1}
 </style>
 <!-- /* __NOAUTOFILL_V62__G */ 自动填充守卫：浏览器会把 AI 配置里的 Base URL / Key 串进邮箱、关键词等框，这里清掉「用户从未输入却已出现」的值 -->
 <script>(function(){
@@ -1226,6 +1246,16 @@ function paintTimer(){
 /* ---------- 抽题 ---------- */
 document.getElementById('draw').addEventListener('click',function(){
   if(!curBank){ toast('先选题组','err'); return; }
+  /* __QRESET_V65__ 必须在改 #qtext 之前清，否则草稿观察器会把旧答案存成新题草稿 */
+  ['myAnswer','ivans','aiReviewOut'].forEach(function(id){
+    var el=document.getElementById(id); if(!el) return;
+    if(el.tagName==='TEXTAREA') el.value=''; else el.innerHTML='';
+  });
+  try{ localStorage.removeItem('luojian.iv.draft.v1'); }catch(e){}
+  try{ var d0=JSON.parse(localStorage.getItem('luojian.draft.bank')||'{}'); delete d0.myAnswer;
+       localStorage.setItem('luojian.draft.bank',JSON.stringify(d0)); }catch(e){}
+  try{ var d1=JSON.parse(localStorage.getItem('luojian.draft.iv')||'{}'); delete d1.ivans;
+       localStorage.setItem('luojian.draft.iv',JSON.stringify(d1)); }catch(e){}
   var pool=curBank.qs.map(function(q,i){return {q:q,i:i};})
     .filter(function(o){ return !(asked[curBank.id]||[]).indexOf(o.q)>=0; });
   if(!pool.length){
@@ -2252,6 +2282,73 @@ document.getElementById('reset').addEventListener('click',function(){
    clearTimeout(t);
    t=setTimeout(function(){ if(window.innerWidth>1024) set(false); },150);
  });
+})();
+</script>
+<script>
+/* __HISTORY_V65__ 历史记录：面 试 训 练 · 历 史 */
+(function(){
+  var KEY='luojian.hist.iv.v1', SEL='#rpt';
+  function $(s){ return document.querySelector(s); }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function read(){ try{ var a=JSON.parse(localStorage.getItem(KEY)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+  function write(a){ try{ localStorage.setItem(KEY,JSON.stringify(a.slice(0,30))); }catch(e){} }
+  function stamp(t){ var d=new Date(t);
+    function p(n){return (n<10?'0':'')+n;}
+    return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes()); }
+
+  var mask=document.createElement('div');
+  mask.className='ljhist-mask';
+  mask.innerHTML='<div class="ljhist-box"><button class="ljhist-x" type="button" aria-label="关闭">×</button>'
+    +'<h3>面 试 训 练 · 历 史</h3><p class="ljhist-tip">每次生成报告会自动存一份快照。历史仅供回看，回看内容里的按钮不再生效。</p>'
+    +'<div class="ljhist-list"></div></div>';
+  document.body.appendChild(mask);
+  var btn=document.createElement('button');
+  btn.className='ljhist-btn'; btn.type='button'; btn.textContent='历史记录';
+  var top=$('.topline');
+  if(top) top.appendChild(btn);
+
+  function render(){
+    var a=read(), box=mask.querySelector('.ljhist-list');
+    box.innerHTML=a.length?a.map(function(r,i){
+      return '<div class="ljhist-li"><span class="ljhist-d">'+esc(stamp(r.t))+'</span>'
+        +'<span class="ljhist-t">'+esc(r.title)+'</span>'
+        +'<button type="button" data-v="'+i+'">查看</button>'
+        +'<button type="button" data-d="'+i+'">删除</button></div>';
+    }).join(''):'<div class="ljhist-empty">还没有记录。先生成一次报告，这里会自动保存。</div>';
+  }
+  function close(){ mask.classList.remove('on'); }
+  btn.addEventListener('click',function(){ render(); mask.classList.add('on'); });
+  mask.addEventListener('click',function(e){
+    if(e.target===mask||e.target.classList.contains('ljhist-x')){ close(); return; }
+    var v=e.target.closest('[data-v]');
+    if(v){
+      var a=read(), r=a[+v.dataset.v], box=$(SEL);
+      if(r&&box){ box.innerHTML=r.html; if(box.id==='cf-out') box.style.display='block';
+        box.scrollIntoView({behavior:'smooth',block:'start'}); }
+      close(); return;
+    }
+    var d=e.target.closest('[data-d]');
+    if(d){ var b=read(); b.splice(+d.dataset.d,1); write(b); render(); }
+  });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') close(); });
+
+  var tm;
+  function snap(){
+    var box=$(SEL); if(!box) return;
+    var html=box.innerHTML||'';
+    if(html.replace(/<[^>]*>/g,'').trim().length<12) return;
+    var title=(box.innerText||box.textContent||'').replace(/\s+/g,' ').trim().slice(0,64)||'面试记录';
+    var a=read();
+    if(a.length&&a[0].html===html) return;      /* 同一份不重复存 */
+    a.unshift({t:Date.now(),title:title,html:html});
+    write(a);
+  }
+  var box=$(SEL);
+  if(box&&window.MutationObserver){
+    new MutationObserver(function(){ clearTimeout(tm); tm=setTimeout(snap,450); })
+      .observe(box,{childList:true,subtree:true,characterData:true});
+  }
 })();
 </script>
 </body>

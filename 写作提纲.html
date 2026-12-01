@@ -797,6 +797,21 @@ html,body{overflow-x:hidden}
   .burger{left:10px;top:calc(10px + env(safe-area-inset-top))}
 }
 @media(hover:none){ .rd-book:hover,.btn:hover{transform:none} }
+/* __OUTLINE_ARCHIVE_V65__ 写作提纲存档 */
+.wsarc-mask{display:none;position:fixed;inset:0;z-index:60;background:rgba(28,23,18,.42);
+  align-items:center;justify-content:center;padding:18px}
+.wsarc-mask.on{display:flex}
+.wsarc-box{width:min(560px,100%);max-height:82vh;overflow:auto;background:var(--card);
+  border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 18px 60px rgba(30,20,10,.22)}
+.wsarc-box h3{margin:0 0 4px;font-size:15px;letter-spacing:.12em;color:var(--accent-d)}
+.wsarc-tip{margin:0 0 12px;font-size:11px;color:var(--ink3);line-height:1.7}
+.wsarc-li{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px dashed var(--line);font-size:12px}
+.wsarc-d{color:var(--ink3);font-size:11px;white-space:nowrap}
+.wsarc-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wsarc-li button{border:1px solid var(--line2);background:none;color:var(--ink2);
+  border-radius:999px;padding:3px 10px;font-size:11px;cursor:pointer}
+.wsarc-empty{padding:26px 0;text-align:center;color:var(--ink3);font-size:12px}
+.wsarc-x{float:right;border:0;background:none;color:var(--ink3);font-size:19px;cursor:pointer;line-height:1}
 </style>
 <!-- /* __NOAUTOFILL_V62__G */ 自动填充守卫：浏览器会把 AI 配置里的 Base URL / Key 串进邮箱、关键词等框，这里清掉「用户从未输入却已出现」的值 -->
 <script>(function(){
@@ -1002,6 +1017,8 @@ html,body{overflow-x:hidden}
         <span class="spacer"></span>
         <button class="btn ghost sm" id="copy">复制提纲</button>
         <button class="btn ghost sm" id="dl">导出 TXT</button>
+        <button class="btn ghost sm" id="wsave" type="button">存档此题</button>
+        <button class="btn ghost sm" id="whist" type="button">历史存档</button>
       </div>
       <div class="ol" id="ol"></div>
     </section>
@@ -1716,6 +1733,64 @@ document.getElementById('dl').addEventListener('click',function(){
    clearTimeout(t);
    t=setTimeout(function(){ if(window.innerWidth>1024) set(false); },150);
  });
+})();
+</script>
+<script>
+/* __OUTLINE_ARCHIVE_V65__ 按题目存档 */
+(function(){
+  var KEY='luojian.outline.archive.v1', DRAFT='luojian.outline.draft';
+  function $(s){ return document.querySelector(s); }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function read(){ try{ var a=JSON.parse(localStorage.getItem(KEY)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+  function write(a){ try{ localStorage.setItem(KEY,JSON.stringify(a.slice(0,40))); }catch(e){} }
+  function stamp(t){ var d=new Date(t); function p(n){return (n<10?'0':'')+n;}
+    return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes()); }
+  function title(){ var e=$('#f-title'); return e?(e.value||'').trim():''; }
+
+  var mask=document.createElement('div');
+  mask.className='wsarc-mask';
+  mask.innerHTML='<div class="wsarc-box"><button class="wsarc-x" type="button" aria-label="关闭">×</button>'
+    +'<h3>提 纲 存 档</h3><p class="wsarc-tip">每份存档按论文题目保存，含结构与基本信息。回看会覆盖当前草稿，请先另存一份。</p>'
+    +'<div class="wsarc-list"></div></div>';
+  document.body.appendChild(mask);
+
+  function render(){
+    var a=read(), box=mask.querySelector('.wsarc-list');
+    box.innerHTML=a.length?a.map(function(r,i){
+      return '<div class="wsarc-li"><span class="wsarc-d">'+esc(stamp(r.t))+'</span>'
+        +'<span class="wsarc-t">'+esc(r.title||'未命名题目')+'</span>'
+        +'<button type="button" data-v="'+i+'">打开</button>'
+        +'<button type="button" data-d="'+i+'">删除</button></div>';
+    }).join(''):'<div class="wsarc-empty">还没有存档。填好题目和提纲后点「存档此题」。</div>';
+  }
+  function close(){ mask.classList.remove('on'); }
+
+  var sv=$('#wsave'), sh=$('#whist');
+  if(sv) sv.addEventListener('click',function(){
+    var t=title();
+    if(!t){ if(window.toast) toast('先填论文题目','err'); return; }
+    var draft=null;
+    try{ draft=JSON.parse(localStorage.getItem(DRAFT)||'null'); }catch(e){}
+    if(!draft||!draft.secs||!draft.secs.length){ if(window.toast) toast('先生成提纲再存档','err'); return; }
+    var a=read();
+    a.unshift({t:Date.now(),title:t,data:draft});
+    write(a);
+    if(window.toast) toast('已存档：'+t,'ok');
+  });
+  if(sh) sh.addEventListener('click',function(){ render(); mask.classList.add('on'); });
+  mask.addEventListener('click',function(e){
+    if(e.target===mask||e.target.classList.contains('wsarc-x')){ close(); return; }
+    var v=e.target.closest('[data-v]');
+    if(v){
+      var a=read(), r=a[+v.dataset.v];
+      if(r&&r.data){ try{ localStorage.setItem(DRAFT,JSON.stringify(r.data)); location.reload(); }catch(e){} }
+      return;
+    }
+    var d=e.target.closest('[data-d]');
+    if(d){ var b=read(); b.splice(+d.dataset.d,1); write(b); render(); }
+  });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') close(); });
 })();
 </script>
 </body>
