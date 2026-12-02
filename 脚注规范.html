@@ -1032,7 +1032,7 @@ html,body{overflow-x:hidden}
 
     <div class="page-head">
       <h2>脚 注 规 范</h2>
-      <p>依《历史研究》页下注体例规范引文。默认本地规则；配 Key 后可识别复杂格式并导入导出 docx。</p>
+      <p>依《历史研究》脚注体例规范引文。默认本地规则；配 Key 后可一键导入修改论文docx。</p>
     </div>
 
     <section class="work">
@@ -1247,8 +1247,56 @@ function toast(msg,kind){
     return groups.map(function (g) { return g.names.join('、') + g.role; }).join('，');
   }
 
+  /* ---------------- __CITE_V67__ 输入归一 ----------------
+     常见的不合体例写法：「〔美〕高彦颐（著）｜〔中〕苗延威（译）：《缠足……》」。
+     本步只做三件事，不判类别、不改书目信息：
+       1. 括号里的责任方式去括号：「（著）」→「著」；
+       2. 国别前缀（〔美〕［英］（日））整段删掉；
+       3. 竖线｜/| 视作人名分隔，改成顿号 —— 后面的 splitHead 才能切出著者与译者。 */
+  var ROLE_WORDS = '编著|主编|辑校|校注|校点|校勘|校订|点校|整理|编选|译注|注释|笺注|集注|集释|疏证|补注|选注|评注|标点|撰|纂|著|注|疏|释|校|编|译';
+  var NATIONS = ('美|英|法|德|日|俄|苏|意|加|澳|韩|印|中|瑞典|瑞士|荷兰|波兰|捷克|奥地利|'
+    + '希腊|西班牙|葡萄牙|丹麦|挪威|芬兰|比利时|匈牙利|土耳其|埃及|伊朗|印度|越南|'
+    + '新加坡|马来西亚|泰国|以色列|巴西|墨西哥|阿根廷|欧洲|美国|英国|法国|德国|日本|'
+    + '俄国|苏联|中国').split('|');
+
+  function normSource(text) {
+    var s = String(text == null ? '' : text);
+    s = s.replace(new RegExp('[（(]\\s*(' + ROLE_WORDS + ')\\s*[）)]', 'g'), '$1');
+    s = s.replace(/[〔［\[]\s*([\u4e00-\u9fa5]{1,4})\s*[〕］\]]/g, function (m0, p1) {
+      return NATIONS.indexOf(p1) >= 0 ? '' : m0;
+    });
+    s = s.replace(/[（(]\s*([\u4e00-\u9fa5]{1,4})\s*[）)]/g, function (m0, p1) {
+      return NATIONS.indexOf(p1) >= 0 ? '' : m0;
+    });
+    s = s.replace(/[｜|]/g, '、');
+    return s;
+  }
+
+  /* 题名前的责任者按「创作/注释」与「翻译/整理」两类切开：
+     刘向著、某某译 → 著者留题名前，译者在题名后。 */
+  var ROLE_MAIN_SET = { 著: 1, 编: 1, 主编: 1, 编著: 1, 注: 1, 校: 1, 疏: 1, 释: 1, 撰: 1, 纂: 1 };
+  var ROLE_SUB_SET = { 译: 1, 译注: 1, 点校: 1, 校注: 1, 校点: 1, 校订: 1, 校勘: 1, 整理: 1, 编选: 1 };
+
+  function splitHead(s) {
+    var toks = String(s).split(/[、,，;；]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+    var main = [], sub = [], buf = [], i, p;
+    for (i = 0; i < toks.length; i++) {
+      p = roleSplit(toks[i]);
+      buf.push(p.name);
+      if (!p.role) continue;                      /* 名字先挂起，等责任方式 */
+      var names = buf.join('、');
+      buf = [];
+      if (ROLE_SUB_SET[p.role]) sub.push(names + p.role);
+      else main.push(names + p.role);
+    }
+    if (buf.length) main.push(buf.join('、'));
+    if (!main.length && sub.length) return { main: sub, sub: [] };  /* 只有整理者 → 提到题名前 */
+    return { main: main, sub: sub };
+  }
+
   /* ---------------- 通用字段解析 ---------------- */
   function parseGeneral(text) {
+    text = normSource(text);   /* __CITE_V67__ 先去国别/括号/竖线 */
     var f = {}, m;
 
     /* 作者 + 责任方式（在第一个《之前）
@@ -1256,8 +1304,11 @@ function toast(msg,kind){
        「人名+责任方式」的完整块，role 置空，避免重建时再追加一次。 */
     m = text.match(/^([^《：:]+?)(主编|整理|点校|校注|校订|编|译|撰|纂|辑)?\s*[：:]/);
     if (m) {
-      f.author = normAuthors(m[1].trim() + (m[2] || ''));
+      /* __CITE_V67__ 著者留题名前；有创作/注释者时译者移到题名后 */
+      var hp = splitHead(m[1].trim() + (m[2] || ''));
+      f.author = normAuthors(hp.main.join('、')).replace(/著$/, '');   /* 「著」不入正文 */
       f.role = '';
+      if (hp.sub.length) f.translator = hp.sub.join('、');
     }
 
     /* 题名（第一个《》） */
@@ -1266,7 +1317,7 @@ function toast(msg,kind){
 
     /* 译者（多人合译同样归一：同为译用顿号） */
     m = text.match(/[,，]([^,，]+?)译[,，]/);
-    if (m) f.translator = normAuthors(m[1].trim());
+    if (m && !f.translator) f.translator = normAuthors(m[1].trim());
 
     /* 出版地：出版者（只在题名》之后检索，避免把「作者：题名」误判） */
     var rest = text;
@@ -1772,7 +1823,7 @@ function toast(msg,kind){
       }
       var s = cat([
         head,
-        f.translator ? (/译$/.test(f.translator) ? f.translator : f.translator + '译') : '',
+        f.translator ? (/[译]$|点校$|校注$|校点$|校订$|校勘$|整理$|编选$|译注$/.test(f.translator) ? f.translator : f.translator + '译') : '',
         pubBlock(f),
         yr(f),
         pgTail(f).replace(/^，/, '')
@@ -1977,7 +2028,9 @@ function toast(msg,kind){
     convert: convert,
     finalize: finalize,
     allTitles: allTitles,
-    normAuthors: normAuthors
+    normAuthors: normAuthors,
+    normSource: normSource,
+    splitHead: splitHead
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = global.LJFootnote;
@@ -1988,8 +2041,12 @@ function toast(msg,kind){
 var SPECS = [
   ['著作', [
     '责任者：《题名》，译者译，出版地：出版者，出版年，第X页。',
-    '赵景深：《文坛忆旧》，上海：北新书局，1948年，第43页。',
-    '实藤惠秀：《中国人留学日本史》，谭汝谦、林启彦译，香港：中文大学出版社，1982年，第11—12页。'
+    '赵景深：《文坛忆旧》，上海：北新书局，1948年，第43页。'
+  ]],
+  ['译著', [
+    '责任者：《题名》，译者译，出版地：出版者，出版年，第X页。',
+    '实藤惠秀：《中国人留学日本史》，谭汝谦、林启彦译，香港：中文大学出版社，1982年，第11—12页。',
+    '※译者写在书名之后，写作「某某译」，多人合译用顿号；不标国别（不写〔美〕〔日〕），责任方式不加括号，人名之间不用「｜」分隔。'
   ]],
   ['多人合作', [
     '※同一著作形式（同为校注、同为点校、同为主编）：人名间用顿号「、」，责任方式只在末一人后写一次。',
