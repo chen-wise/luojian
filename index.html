@@ -1,21 +1,95 @@
 <!DOCTYPE html>
 <html lang="zh-CN" data-theme="liuli">
 <head>
-<!-- /* __LSGUARD_V61__ */ 本地存储写满时给出可见提示，不再静默失败 -->
+<!-- /* __LSGUARD_V61__ __LSFULL_V73__ */ 存储写满时给常驻横幅：写不进去这件事必须一直挡在眼前 -->
 <script>(function(){try{
-var raw=Storage.prototype.setItem, pend=false;
-function show(){
-  try{
-    if(document.getElementById('__lsfull')) return;
-    var d=document.createElement('div'); d.id='__lsfull';
-    d.textContent='本地存储已满（约 5MB），这次修改没能保存。请先在对应模块导出备份，再清理旧数据。';
-    d.style.cssText='position:fixed;left:50%;bottom:26px;transform:translateX(-50%);max-width:min(560px,88vw);background:#8C2F2F;color:#fff;font-size:13px;line-height:1.7;padding:11px 16px;border-radius:9px;z-index:9999;box-shadow:0 10px 28px rgba(0,0,0,.28)';
-    document.body.appendChild(d);
-    setTimeout(function(){ d.remove(); pend=false; }, 6000);
-  }catch(e){ pend=false; }
+var raw=Storage.prototype.setItem, fails=0, box=null, exported=false;
+function visible(el){
+  if(!el) return false;
+  try{ var r=el.getBoundingClientRect(); return r.width>0&&r.height>0; }catch(e){ return false; }
 }
-function warn(){ if(pend) return; pend=true; if(document.body) show(); else document.addEventListener('DOMContentLoaded', show); }
-Storage.prototype.setItem=function(k,v){ try{ return raw.call(this,k,v); }catch(e){ warn(); throw e; } };
+function doExport(){
+  var out=document.getElementById('ljbkOut');
+  if(!visible(out)){
+    var t=document.querySelector('.ljbk-toggle');
+    if(t) t.click();
+  }
+  setTimeout(function(){
+    var o=document.getElementById('ljbkOut');
+    if(o){ o.click(); exported=true; paint(); }
+  },70);
+}
+function paint(){
+  if(!box) return;
+  var p=document.getElementById('__lsfullP');
+  if(!p) return;
+  p.innerHTML='浏览器给每个域名约 <b>5 MB</b>，全站 17 页共用这一份，现在已经存满。'
+    +'新录入的内容只停在当前页面上，<b>刷新或关掉就会丢</b>。'
+    +(exported?'备份已下载。现在可以放心删掉些旧书、旧封面或过期的面试报告，腾出空间。'
+              :'请先「导出备份」，再删掉些旧书、旧封面或过期的报告。')
+    +(fails>1?'<br>本次已连续失败 <b>'+fails+'</b> 次。':'');
+  var b=document.getElementById('__lsfullOut');
+  if(b){ b.textContent=exported?'已导出':'导出备份'; b.disabled=!!exported;
+    b.style.opacity=exported?'.55':'1'; }
+}
+function build(){
+  if(box) return;
+  box=document.createElement('div');
+  box.id='__lsfull';
+  box.style.cssText='position:fixed;left:50%;bottom:0;transform:translateX(-50%);'
+    +'width:min(540px,100vw);z-index:99998;box-sizing:border-box;'
+    +'background:linear-gradient(180deg,#8F3330,#772424);color:#fff;'
+    +'padding:13px 16px calc(13px + env(safe-area-inset-bottom));'
+    +'border-radius:15px 15px 0 0;box-shadow:0 -10px 34px rgba(0,0,0,.34);'
+    +'font-size:13px;line-height:1.75;letter-spacing:.01em';
+  box.innerHTML='<div style="display:flex;gap:9px;align-items:flex-start">'
+    +'<span style="font-size:15px;line-height:1.35;flex:none">&#9888;</span>'
+    +'<div style="flex:1;min-width:0">'
+    +'<b style="font-size:13.5px;letter-spacing:.06em">存储已满，这次的改动没有保存</b>'
+    +'<div id="__lsfullP" style="font-size:12px;line-height:1.85;color:rgba(255,255,255,.87);margin-top:5px"></div>'
+    +'</div>'
+    +'<button type="button" id="__lsfullX" aria-label="关闭" '
+    +'style="flex:none;background:none;border:0;color:rgba(255,255,255,.7);font-size:17px;'
+    +'line-height:1;padding:0 2px;cursor:pointer;font-family:inherit">&#215;</button>'
+    +'</div>'
+    +'<div style="display:flex;gap:8px;margin-top:10px">'
+    +'<button type="button" id="__lsfullOut" style="flex:1;background:#F6F1E6;color:#772424;'
+    +'border:0;border-radius:999px;padding:8px 0;font-size:12.5px;font-family:inherit;'
+    +'letter-spacing:.06em;cursor:pointer">导出备份</button>'
+    +'<button type="button" id="__lsfullOk" style="flex:1;background:rgba(255,255,255,.13);'
+    +'color:#fff;border:1px solid rgba(255,255,255,.38);border-radius:999px;padding:8px 0;'
+    +'font-size:12.5px;font-family:inherit;letter-spacing:.06em;cursor:pointer">我知道了</button>'
+    +'</div>';
+  document.body.appendChild(box);
+  box.addEventListener('click',function(e){
+    /* 面板在 document 上挂了「点外部就关」，这里一律拦冒泡 */
+    e.stopPropagation();
+    var id=e.target&&e.target.id||'';
+    if(id==='__lsfullX'||id==='__lsfullOk'){ hide(); return; }
+    if(id==='__lsfullOut'){ doExport(); }
+  });
+}
+function hide(){
+  if(box&&box.parentNode) box.parentNode.removeChild(box);
+  box=null;
+}
+function show(){
+  if(!document.body){
+    document.addEventListener('DOMContentLoaded',show);
+    return;
+  }
+  build();
+  paint();
+}
+function fail(){
+  fails++;
+  if(box||document.body) show();
+  else document.addEventListener('DOMContentLoaded',show);
+}
+Storage.prototype.setItem=function(k,v){
+  try{ return raw.call(this,k,v); }
+  catch(e){ fail(); throw e; }
+};
 }catch(e){}})();</script>
 <!-- /* __THEME_EARLY_V61__ */ 首帧前定主题：避免默认底图绘一帧再切主题（闪白/重绘） -->
 <script>(function(){try{var k=localStorage.getItem('luojian.theme');if(k)document.documentElement.setAttribute('data-theme',k);}catch(e){}})();</script>
