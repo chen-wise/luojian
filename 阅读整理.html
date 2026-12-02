@@ -1546,10 +1546,36 @@ function migrateBooks(){
 migrateBooks();
  function persist(){try{localStorage.setItem(KEY,JSON.stringify(books));}catch(e){}}
  function saveShelves(){try{localStorage.setItem(SKEY,JSON.stringify(shelves));}catch(e){}}
+ /* __MERGE_V70__ 启动时清掉书单里指向已删书籍的脏 id，旧数据也能自愈 */
+ (function(){
+   var m={}, dirty=0;
+   books.forEach(function(b){ m[b.id]=1; });
+   shelves.forEach(function(s){
+     if(!isArr2(s.books)){ s.books=[]; dirty++; return; }
+     var keep=s.books.filter(function(id){ return m[id]; });
+     if(keep.length!==s.books.length){ s.books=keep; dirty++; }
+   });
+   if(dirty) saveShelves();
+   function isArr2(v){return Object.prototype.toString.call(v)==='[object Array]';}
+ })();
  function shelfOf(id){return shelves.filter(function(s){return s.id===id;})[0]||null;}
  function visibleBooks(){
-   if(activeShelf&&!shelfEdit){var s=shelfOf(activeShelf);if(s)return books.filter(function(b){return s.books.indexOf(b.id)>=0;});}
+   /* __MERGE_V70__ 书多时 indexOf 是 O(n²)，改用索引 */
+   if(activeShelf&&!shelfEdit){
+     var s=shelfOf(activeShelf);
+     if(s){
+       var m={};
+       s.books.forEach(function(id){ m[id]=1; });
+       return books.filter(function(b){ return m[b.id]; });
+     }
+   }
    return books;
+ }
+ /* __MERGE_V70__ 书单计数只算真实存在的书，指向已删书籍的脏 id 不计 */
+ function shelfCount(s){
+   var m={};
+   books.forEach(function(b){ m[b.id]=1; });
+   return (s.books||[]).filter(function(id){ return m[id]; }).length;
  }
  function toggleInShelf(id){
    var s=shelfOf(activeShelf);if(!s)return;
@@ -1567,7 +1593,7 @@ migrateBooks();
  }
  function card(b){
    return '<div class="rd-book" data-id="'+esc(b.id)+'">'
-     +(b.cover?'<img class="rd-cover" src="'+b.cover+'" alt="">':'<div class="rd-cover"></div>')
+     +(b.cover?'<img class="rd-cover" src="'+b.cover+'" alt="" loading="lazy" decoding="async">':'<div class="rd-cover"></div>')
      +'<div class="rd-bt" data-open="1">'+esc(b.title||'未命名')+'</div>'
      +'<div class="rd-ba" data-open="1">'+esc(b.resp&&b.resp.length?respNames(b.resp):(b.author||''))+'</div></div>';
  }
@@ -1594,8 +1620,10 @@ migrateBooks();
    var bar=$('#rd-shelves'); if(!bar)return;
    var h='<button class="rd-shelfchip'+(!activeShelf?' on':'')+'" data-shelf="">全部 <span class="rd-cnt">'+books.length+'</span></button>';
    shelves.forEach(function(s){
-     h+='<button class="rd-shelfchip'+(activeShelf===s.id?' on':'')+'" data-shelf="'+esc(s.id)+'">'+esc(s.name)+' <span class="rd-cnt">'+s.books.length+'</span></button>';
+     h+='<button class="rd-shelfchip'+(activeShelf===s.id?' on':'')+'" data-shelf="'+esc(s.id)+'">'+esc(s.name)+' <span class="rd-cnt">'+shelfCount(s)+'</span></button>';
      if(activeShelf===s.id) h+='<button class="rd-shelfchip edit'+(shelfEdit?' on':'')+'" id="rd-editShelf">'+(shelfEdit?'完成编辑':'管理书单')+'</button>';
+     /* __MERGE_V70__ 只有进入「管理书单」才出现删除，避免误触 */
+     if(activeShelf===s.id&&shelfEdit) h+='<button class="rd-shelfchip edit" id="rd-delShelf" style="color:#B4453A;border-color:#B4453A">删除此单</button>';
    });
    h+='<button class="rd-shelfchip add" id="rd-newShelf">＋ 新建书单</button>';
    bar.innerHTML=h;
@@ -1616,6 +1644,15 @@ migrateBooks();
      shelves.push(s);saveShelves();activeShelf=s.id;shelfEdit=true;renderShelves();render();return;
    }
    if(e.target.closest('#rd-editShelf')){shelfEdit=!shelfEdit;renderShelves();render();return;}
+   /* __MERGE_V70__ 删除书单：只解散书单，书本身不动 */
+   if(e.target.closest('#rd-delShelf')){
+     var ds=shelfOf(activeShelf); if(!ds) return;
+     if(!confirm('删除书单《'+ds.name+'》？\n里面的书不会删除，只是不再归入这个书单。')) return;
+     var did=ds.id;
+     shelves=shelves.filter(function(x){return x.id!==did;});
+     activeShelf=null; shelfEdit=false; saveShelves(); renderShelves(); render();
+     return;
+   }
    var c=e.target.closest('[data-shelf]'); if(!c)return;
    var id=c.getAttribute('data-shelf')||null;
    activeShelf=id||null; shelfEdit=false; renderShelves(); render();
@@ -2041,13 +2078,53 @@ $('#rd-mkc').addEventListener('click',aiCite);
  });
  $('#rd-kdel').addEventListener('click',function(){
   if(!cur||!confirm('把这本书移出书柜？笔记也会一并删除。'))return;
-  books=books.filter(function(x){return x.id!==cur.id;});persist();render();
+  var goneId=cur.id;
+  books=books.filter(function(x){return x.id!==goneId;});
+  /* __MERGE_V70__ 同步清掉书单里的引用，否则空书单还挂着旧数量 */
+  var changed=0;
+  shelves.forEach(function(s){
+    if(Object.prototype.toString.call(s.books)!=='[object Array]') return;
+    var keep=s.books.filter(function(id){return id!==goneId;});
+    if(keep.length!==s.books.length){ s.books=keep; changed++; }
+  });
+  if(changed) saveShelves();
+  persist();renderShelves();render();
   $('#rd-maskKn').classList.remove('on');cur=null;toast('已移出');
  });
  [$('#rd-maskAdd'),$('#rd-maskKn')].forEach(function(m){
   m.addEventListener('click',function(e){if(e.target===m)m.classList.remove('on');});
  });
  renderShelves(); render();
+/* __COVER_V70__ 老数据/导入数据里的封面可能是未压缩原图（单张几 MB），
+   书架一次性塞进 DOM 会把主线程拖死。首屏画完后逐张重编码到 184px 宽，
+   一张一张来，每张之间让出主线程，观感不变。 */
+(function(){
+  var BIG=70000, queue=[], i;
+  for(i=0;i<books.length;i++){
+    var cv=books[i]&&books[i].cover;
+    if(typeof cv==='string'&&cv.length>BIG&&cv.indexOf('data:image')===0) queue.push(books[i]);
+  }
+  if(!queue.length) return;
+  var k=0;
+  function next(){
+    if(k>=queue.length){ persist(); render(); return; }
+    var b=queue[k++];
+    var im=new Image();
+    im.onload=function(){
+      try{
+        var w=184, h=Math.round(im.height*w/im.width)||276;
+        var c=document.createElement('canvas'); c.width=w; c.height=h;
+        c.getContext('2d').drawImage(im,0,0,w,h);
+        var d=c.toDataURL('image/jpeg',0.72);
+        if(d.length<b.cover.length) b.cover=d;
+      }catch(e){}
+      setTimeout(next,0);
+    };
+    im.onerror=function(){ setTimeout(next,0); };
+    im.src=b.cover;
+  }
+  setTimeout(next,150);
+})();
 })();
 </script>
 
@@ -2111,6 +2188,54 @@ $('#rd-mkc').addEventListener('click',aiCite);
 (function(){
   var PREFIX='luojian.', SKIP={ 'luojian.ai':1 };  /* Key 不进备份文件 */
   function $(s){return document.querySelector(s);}
+  /* __MERGE_V70__ 合并导入：本域已有的一律保留，只补入本域没有的条目。
+     旧版是逐 key setItem，数组会被整段替换（本域的书就没了），这里改按 id 求并集。 */
+  function isArr(v){return Object.prototype.toString.call(v)==='[object Array]';}
+  function idOf(v){
+    if(v&&typeof v==='object'){
+      if(v.id!=null) return 'id:'+v.id;
+      if(v.key!=null) return 'k:'+v.key;
+      if(v.name!=null) return 'n:'+v.name;
+    }
+    try{ return 'j:'+JSON.stringify(v); }catch(e){ return 'j:'+String(v); }
+  }
+  function mergeArr(loc,imp){
+    var seen={}, out=loc.slice();
+    out.forEach(function(v){ seen[idOf(v)]=1; });
+    imp.forEach(function(v){
+      var k=idOf(v);
+      if(seen[k]) return;
+      seen[k]=1; out.push(v);
+    });
+    return out;
+  }
+  function mergeObj(loc,imp){
+    var out={}, k;
+    for(k in loc) if(Object.prototype.hasOwnProperty.call(loc,k)) out[k]=loc[k];
+    for(k in imp){
+      if(!Object.prototype.hasOwnProperty.call(imp,k)) continue;
+      var a=out[k], b=imp[k];
+      if(a==null||a===''||(isArr(a)&&!a.length)){ out[k]=b; continue; }
+      if(isArr(a)&&isArr(b)){ out[k]=mergeArr(a,b); continue; }
+      if(a&&b&&typeof a==='object'&&typeof b==='object'&&!isArr(a)&&!isArr(b)){
+        out[k]=mergeObj(a,b);
+      }
+      /* 其余（标量、类型不一致）：保留本域值，不覆盖 */
+    }
+    return out;
+  }
+  function mergeRaw(locStr,impStr){
+    if(locStr==null||locStr==='') return impStr;
+    var a=null, b=null;
+    try{ a=JSON.parse(locStr); }catch(e){ a=null; }
+    try{ b=JSON.parse(impStr); }catch(e){ b=null; }
+    if(a===null||b===null) return locStr;                     /* 非 JSON：保留本域 */
+    if(isArr(a)&&isArr(b)) return JSON.stringify(mergeArr(a,b));
+    if(a&&b&&typeof a==='object'&&typeof b==='object'&&!isArr(a)&&!isArr(b)){
+      return JSON.stringify(mergeObj(a,b));
+    }
+    return locStr;                                            /* 标量：保留本域 */
+  }
 
   var btn=document.createElement('button');
   btn.className='ljbk-toggle'; btn.type='button'; btn.textContent='⇅ 数据备份';
@@ -2177,15 +2302,20 @@ $('#rd-mkc').addEventListener('click',aiCite);
       }
       var keys=Object.keys(pkg.data).filter(function(k){return k.indexOf(PREFIX)===0&&!SKIP[k];});
       if(!keys.length){ msg('备份里没有可导入的数据。'); return; }
-      if(!window.confirm('将导入 '+keys.length+' 项数据并覆盖当前域名下的同名数据（其它数据保留）。继续吗？')){
+      if(!window.confirm('将把备份里的 '+keys.length+' 项数据合并进当前域名：\n本域已有的内容全部保留，只补入本域没有的书籍、书单、史料等条目。\n（同名同 id 的条目以本域现作为准，不会被备份覆盖。）\n\n继续吗？')){
         msg('已取消。'); return;
       }
-      var ok=0, fail=0;
+      var ok=0, added=0, fail=0;
       keys.forEach(function(k){
-        try{ localStorage.setItem(k,String(pkg.data[k])); ok++; }
-        catch(e){ fail++; }
+        try{
+          var before=localStorage.getItem(k);
+          var merged=mergeRaw(before,String(pkg.data[k]));
+          if(before!==merged) added++;
+          localStorage.setItem(k,merged); ok++;
+        }catch(e){ fail++; }
       });
-      msg('已导入 '+ok+' 项'+(fail?('，失败 '+fail+' 项（可能是浏览器存储已满）'):'')+'，即将刷新…');
+      msg('已合并 '+ok+' 项'+(added?('，其中 '+added+' 项有新内容'):'，没有新增内容')
+        +(fail?('；失败 '+fail+' 项（浏览器存储已满，建议先删掉些旧书或旧图）'):'')+'，即将刷新…');
       stat();
       /* __LJBK_TEST__ 仅供无头探针关掉自动刷新，避免虚拟时间下反复 reload */
       if(!window.__LJBK_TEST__) setTimeout(function(){ location.reload(); },900);
