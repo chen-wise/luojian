@@ -2341,16 +2341,30 @@ document.getElementById('reset').addEventListener('click',function(){
   function $(s){ return document.querySelector(s); }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-  function read(){ try{ var a=JSON.parse(localStorage.getItem(KEY)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+  /* __HISTTTL_V72__ 报告只留最近 30 天：读的时候顺手清掉超期条目，省配额 */
+  var TTL=30*24*3600*1000;
+  function read(){
+    var a=null;
+    try{ a=JSON.parse(localStorage.getItem(KEY)||'[]'); }catch(e){ a=null; }
+    if(!Array.isArray(a)) a=[];
+    var cut=Date.now()-TTL, n=a.length;
+    a=a.filter(function(r){ return r&&(!r.t||r.t>=cut); });   /* 无时间戳的老数据不动，靠 30 条上限淘汰 */
+    if(a.length!==n){
+      try{ localStorage.setItem(KEY,JSON.stringify(a.slice(0,30))); }catch(e){}
+    }
+    return a;
+  }
   function write(a){ try{ localStorage.setItem(KEY,JSON.stringify(a.slice(0,30))); }catch(e){} }
-  function stamp(t){ var d=new Date(t);
+  function stamp(t){
+    var d=new Date(t);
+    if(isNaN(d.getTime())) return '—';          /* __HISTTTL_V72__ 老数据可能没有时间戳 */
     function p(n){return (n<10?'0':'')+n;}
     return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes()); }
 
   var mask=document.createElement('div');
   mask.className='ljhist-mask';
   mask.innerHTML='<div class="ljhist-box"><button class="ljhist-x" type="button" aria-label="关闭">×</button>'
-    +'<h3>面 试 训 练 · 历 史</h3><p class="ljhist-tip">每次生成报告会自动存一份快照。历史仅供回看，回看内容里的按钮不再生效。</p>'
+    +'<h3>面 试 训 练 · 历 史</h3><p class="ljhist-tip">每次生成报告会自动存一份快照，<b>只保留最近 30 天</b>（超期自动清理以节省空间）。需要长期留存，请点该条的「下载」存成本地网页——双击可看，也能用浏览器打印成 PDF。</p>'
     +'<div class="ljhist-list"></div></div>';
   document.body.appendChild(mask);
   var btn=document.createElement('button');
@@ -2358,12 +2372,39 @@ document.getElementById('reset').addEventListener('click',function(){
   var top=$('.topline');
   if(top) top.appendChild(btn);
 
+  /* __HISTTTL_V72__ 单条报告下载：存成自带样式的本地网页 */
+  var PAGE='面试训练';
+  function dlReport(r){
+    if(!r) return;
+    var t=r.title||'面试报告';
+    var h='<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">'
+      +'<meta name="viewport" content="width=device-width,initial-scale=1">'
+      +'<title>'+esc(t)+'</title><style>'
+      +'body{max-width:780px;margin:0 auto;padding:44px 20px 64px;background:#FBF7F0;color:#2B2520;'
+      +'font:15.5px/1.95 "Songti SC","SimSun",serif}'
+      +'h1{font-size:17px;font-weight:600;color:#7A5A32;letter-spacing:.12em;margin:0 0 6px;line-height:1.6}'
+      +'.ljrep-meta{font-size:12px;color:#8A7E6E;margin:0 0 22px;padding-bottom:10px;border-bottom:1px solid #DCCDB6}'
+      +'@media print{body{padding:0;background:#fff}}'
+      +'</style></head><body><h1>'+esc(t)+'</h1>'
+      +'<p class="ljrep-meta">'+esc(stamp(r.t))+'　珞简 · '+PAGE+'</p>'
+      +String(r.html||'')+'</body></html>';
+    try{
+      var blob=new Blob([h],{type:'text/html;charset=utf-8'});
+      var url=URL.createObjectURL(blob), a=document.createElement('a');
+      a.href=url;
+      a.download='珞简'+PAGE+'-'+String(stamp(r.t)).replace(/[: ]/g,'-')+'.html';
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); },1500);
+    }catch(e){}
+  }
+
   function render(){
     var a=read(), box=mask.querySelector('.ljhist-list');
     box.innerHTML=a.length?a.map(function(r,i){
       return '<div class="ljhist-li"><span class="ljhist-d">'+esc(stamp(r.t))+'</span>'
         +'<span class="ljhist-t">'+esc(r.title)+'</span>'
         +'<button type="button" data-v="'+i+'">查看</button>'
+        +'<button type="button" data-s="'+i+'">下载</button>'
         +'<button type="button" data-d="'+i+'">删除</button></div>';
     }).join(''):'<div class="ljhist-empty">还没有记录。先生成一次报告，这里会自动保存。</div>';
   }
@@ -2378,6 +2419,8 @@ document.getElementById('reset').addEventListener('click',function(){
         box.scrollIntoView({behavior:'smooth',block:'start'}); }
       close(); return;
     }
+    var sv=e.target.closest('[data-s]');
+    if(sv){ var as=read(), rs=as[+sv.dataset.s]; if(rs) dlReport(rs); return; }
     var d=e.target.closest('[data-d]');
     if(d){ var b=read(); b.splice(+d.dataset.d,1); write(b); render(); }
   });
@@ -2399,6 +2442,7 @@ document.getElementById('reset').addEventListener('click',function(){
     new MutationObserver(function(){ clearTimeout(tm); tm=setTimeout(snap,450); })
       .observe(box,{childList:true,subtree:true,characterData:true});
   }
+  try{ read(); }catch(e){}   /* __HISTTTL_V72__ 启动就清一次超期报告，不等用户点开历史 */
 })();
 </script>
 <script>
