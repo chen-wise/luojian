@@ -838,6 +838,36 @@ html,body{overflow-x:hidden}
   background:none;color:var(--ink);padding:7px 11px;font-size:11.5px;cursor:pointer}
 .ljbk-acts button:first-child{background:var(--accent);border-color:var(--accent);color:#fff}
 .ljbk-msg{margin-top:9px;font-size:11px;line-height:1.7;color:var(--ink3);min-height:1em}
+/* __LSWARN_V71__ 存储须知折叠块（后加，覆盖上面没设的高度上限） */
+.ljbk-panel{max-height:min(76vh,560px);overflow-y:auto}
+.ljbk-tips{margin:0 0 11px;font-size:11.5px;line-height:1.8;color:var(--ink2)}
+.ljbk-tips>summary{cursor:pointer;list-style:none;outline:none;font-size:11.5px;
+  letter-spacing:.06em;color:var(--accent-d);padding:2px 0}
+.ljbk-tips>summary::-webkit-details-marker{display:none}
+.ljbk-tips>summary::before{content:"▸ "}
+.ljbk-tips[open]>summary::before{content:"▾ "}
+.ljbk-tips ul{margin:7px 0 0;padding-left:15px}
+.ljbk-tips li{margin:0 0 6px}
+.ljbk-tips b{color:var(--accent-d);font-weight:600}
+.ljbk-warm{color:#B4762A}
+.ljbk-hot{color:#B4453A}
+/* __LSWARN_V71__ 用量预警条 */
+.ljbk-warn{position:fixed;left:50%;transform:translateX(-50%);
+  top:calc(12px + env(safe-area-inset-top));z-index:9999;
+  width:min(360px,calc(100vw - 24px));padding:11px 13px 10px;border-radius:14px;
+  background-color:var(--bg);background-image:linear-gradient(var(--card),var(--card));
+  border:1px solid var(--line2);box-shadow:0 14px 30px -14px rgba(30,20,10,.45)}
+.ljbk-warn.hot{border-color:#B4453A;box-shadow:0 14px 30px -14px rgba(180,69,58,.55)}
+.ljbk-warn-t{font-size:12.5px;letter-spacing:.08em;color:var(--accent-d);margin-bottom:4px}
+.ljbk-warn.hot .ljbk-warn-t{color:#B4453A}
+.ljbk-warn-p{font-size:11.5px;line-height:1.75;color:var(--ink2)}
+.ljbk-warn-p b{color:var(--accent-d)}
+.ljbk-warn-a{display:flex;gap:8px;margin-top:9px}
+.ljbk-warn-a button{flex:1;border:1px solid var(--line2);border-radius:999px;padding:5px 12px;
+  font-size:11.5px;font-family:inherit;background:none;color:var(--accent-d);cursor:pointer;
+  transition:border-color .15s,transform .15s}
+.ljbk-warn-a button:hover{border-color:var(--accent);transform:translateY(-1px)}
+.ljbk-warn-a button[data-ljwk="out"]{background:var(--accent);border-color:var(--accent);color:#fff}
 </style>
 <!-- /* __NOAUTOFILL_V62__G */ 自动填充守卫：浏览器会把 AI 配置里的 Base URL / Key 串进邮箱、关键词等框，这里清掉「用户从未输入却已出现」的值 -->
 <script>(function(){
@@ -1984,6 +2014,13 @@ document.body.classList.add('only-entry');
   panel.innerHTML='<h3 class="ljbk-h">数 据 备 份 与 迁 移</h3>'
     +'<p class="ljbk-p" id="ljbkStat"></p>'
     +'<p class="ljbk-note">数据只存在当前浏览器、当前域名；换域名或清缓存就会空。导出的 JSON 可在新域名的任意页面一键导入。<b>出于安全，备份不含 AI 密钥</b>，新域名请重新填写。</p>'
+    +'<details class="ljbk-tips"><summary>存储须知（5 条，务必看一眼）</summary><ul>'
+    +'<li><b>存在哪</b>：只存本浏览器、本域名，服务器上没有任何备份。换域名、换浏览器、换设备、清缓存，任意一件都等于空库。</li>'
+    +'<li><b>能存多少</b>：浏览器给每个域名约 <b>5 MB</b>，全站 17 页共用这一份。上面的用量就是实际占用，到 80% 会自动提醒。</li>'
+    +'<li><b>别在无痕模式用</b>：关掉窗口就清空，没有第二次机会。</li>'
+    +'<li><b>iPhone / iPad</b>：Safari 超过 7 天没打开本站，本地数据可能被系统清理。建议「添加到主屏幕」，每周打开一次。</li>'
+    +'<li><b>换设备 / 重装系统前</b>：先「导出全部数据」，到新地方再「选择文件导入」。导入是合并，本域已有的内容不会被覆盖。</li>'
+    +'</ul></details>'
     +'<div class="ljbk-acts">'
     +'<button type="button" id="ljbkOut">导出全部数据</button>'
     +'<button type="button" id="ljbkIn">选择文件导入</button></div>'
@@ -2000,7 +2037,12 @@ document.body.classList.add('only-entry');
       n++; bytes+=(k.length+(localStorage.getItem(k)||'').length)*2;
     }
     var el=$('#ljbkStat');
-    if(el) el.innerHTML='当前域名共 <b>'+n+'</b> 项数据，约 <b>'+(bytes/1024).toFixed(1)+' KB</b>。';
+    var kb=bytes/1024, pct=Math.round(kb/10240*100);
+    /* __LSWARN_V71__ 配额口径：Chromium 单域名额是 5,242,880 个 UTF-16 字符，
+       (key.length+value.length)*2 折成字节约 10 MB，所以分母是 10240 KB。
+       这样算出的百分比与 DevTools「Application → Storage」看到的 5 MB 口径一致。 */
+    if(el) el.innerHTML='当前域名共 <b>'+n+'</b> 项数据，约 <b>'+kb.toFixed(1)+' KB</b>'
+      +'，已用配额 <b class="'+(pct>=95?'ljbk-hot':(pct>=80?'ljbk-warm':''))+'">'+pct+'%</b>。';
   }
   btn.addEventListener('click',function(){ stat(); panel.classList.toggle('on'); });
   document.addEventListener('click',function(e){
@@ -2064,6 +2106,56 @@ document.body.classList.add('only-entry');
     fr.readAsText(f,'utf-8');
     file.value='';
   });
+})();
+
+/* __LSWARN_V71__ 用量预警：超过 80% 自动提示一次，避免「写进去没保存却没察觉」 */
+(function(){
+  var CAP=10240;   /* KB。Chromium 单域名额 5,242,880 个 UTF-16 字符，折字节约 10 MB */
+  function usedKB(){
+    var s=0;
+    for(var i=0;i<localStorage.length;i++){
+      var k=localStorage.key(i);
+      if(!k||k.indexOf('luojian.')!==0) continue;
+      s+=(k.length+(localStorage.getItem(k)||'').length)*2;
+    }
+    return s/1024;
+  }
+  function dismissed(){
+    try{ return sessionStorage.getItem('luojian.lswarn')==='1'; }catch(e){ return false; }
+  }
+  function run(){
+    if(dismissed()) return;
+    var kb=usedKB(), pct=Math.round(kb/CAP*100);
+    if(pct<80) return;
+    var hot=pct>=95;
+    var box=document.createElement('div');
+    box.className='ljbk-warn'+(hot?' hot':'');
+    box.innerHTML='<div class="ljbk-warn-t">'+(hot?'存储快满了':'存储已用八成')
+      +'</div><div class="ljbk-warn-p">本地数据约 <b>'+kb.toFixed(0)+' KB</b>，'
+      +'已占浏览器配额的 <b>'+pct+'%</b>。'
+      +(hot?'存满后新录入会静默失败，请立刻导出备份，并删掉些旧书或旧封面图。'
+            :'存满后新录入会保存失败，建议现在导出一份备份。')
+      +'</div><div class="ljbk-warn-a">'
+      +'<button type="button" data-ljwk="out">导出备份</button>'
+      +'<button type="button" data-ljwk="later">知道了</button></div>';
+    document.body.appendChild(box);
+    box.addEventListener('click',function(e){
+      var b=e.target.closest('[data-ljwk]');
+      if(!b) return;
+      /* 备份面板在 document 上挂了「点外部就关」的监听，
+         这里是程序再点 toggle / 导出，必须拦住冒泡，否则面板刚打开就被关掉 */
+      e.stopPropagation();
+      if(b.getAttribute('data-ljwk')==='out'){
+        var t=document.querySelector('.ljbk-toggle');
+        if(t) t.click();
+        var o=document.getElementById('ljbkOut');
+        if(o) o.click();
+      }
+      try{ sessionStorage.setItem('luojian.lswarn','1'); }catch(e2){}
+      box.parentNode&&box.parentNode.removeChild(box);
+    });
+  }
+  setTimeout(run,1500);
 })();
 </script>
 </body>
