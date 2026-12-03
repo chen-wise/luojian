@@ -835,8 +835,9 @@ body{background-position:var(--paper-pos,0 0)}
 .rd-btn:hover{filter:brightness(1.06);transform:translateY(-1px)}
 .rd-btn.ghost{background:color-mix(in srgb,var(--glass) 55%,transparent);color:var(--accent-d)}
 .rd-btn.danger{border-color:var(--c-bad);background:transparent;color:var(--c-bad)}
+/* __EXSRC_V74__ 版块标题恢复正常字间距：原来 .1em 再叠上标题里手打的空格，看着很散 */
 .rd-k h4{font-family:"Songti SC","SimSun",serif;font-size:13px;color:var(--accent-d);
-  letter-spacing:.1em;margin:16px 0 7px}
+  letter-spacing:0;margin:16px 0 7px}
 .rd-k textarea{width:100%;min-height:70px;box-sizing:border-box;border:1px solid var(--line2);
   border-radius:9px;padding:9px 11px;font-size:12.5px;line-height:1.85;resize:vertical;
   background:color-mix(in srgb,var(--glass) 45%,transparent);color:var(--ink);font-family:inherit}
@@ -850,6 +851,9 @@ body{background-position:var(--paper-pos,0 0)}
 .rd-line .rd-del:hover{color:var(--c-bad);border-color:var(--c-bad)}
 .rd-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1}
 .rd-pair label{display:block;font-size:10.5px;color:var(--ink3);margin-bottom:3px;letter-spacing:.06em}
+/* __EXSRC_V74__ 摘抄的「出处」整行铺开，不挤在双列里 */
+.rd-src{grid-column:1/-1}
+.rd-src input{width:100%}
 .rd-additem{align-self:flex-start;margin-top:8px;border:1px solid var(--line2);
   background:color-mix(in srgb,var(--glass) 50%,transparent);color:var(--accent-d);
   border-radius:999px;padding:5px 14px;font-size:11.5px;cursor:pointer;font-family:inherit}
@@ -1285,16 +1289,16 @@ html,body{overflow-x:hidden}
   <div class="rd-modal">
     <h3 id="rd-kh">读 书 笔 记</h3>
     <div class="rd-k">
-      <h4>核 心 观 点</h4><textarea id="rd-kcore" placeholder="这本书最主要的论点是什么？" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1"></textarea>
-      <h4>行 文 脉 络</h4>
+      <h4>核心观点</h4><textarea id="rd-kcore" placeholder="这本书最主要的论点是什么？" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1"></textarea>
+      <h4>行文脉络</h4>
       <div class="rd-map" id="rd-chapterList"></div>
       <button class="rd-additem" id="rd-preAdd" type="button">＋ 序言</button>
       <button class="rd-additem" id="rd-chapterAdd" type="button">＋ 新增一章</button>
       <button class="rd-additem" id="rd-postAdd" type="button">＋ 尾声 / 结语</button>
-      <h4>章 节 摘 抄 及 批 注</h4>
+      <h4>章节摘抄及批注</h4>
       <div class="rd-ex" id="rd-excerptList"></div>
       <button class="rd-additem" id="rd-excerptAdd" type="button">＋ 添加一条</button>
-      <h4>阅 读 心 得</h4><textarea id="rd-kinsight" placeholder="对你自己的研究或工作有什么启发？" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1"></textarea>
+      <h4>阅读心得</h4><textarea id="rd-kinsight" placeholder="对你自己的研究或工作有什么启发？" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1"></textarea>
     </div>
     <div class="rd-cite" id="rd-kcite"></div>
     <div class="rd-acts">
@@ -2058,7 +2062,7 @@ $('#rd-mkc').addEventListener('click',aiCite);
     toast('已保存修改');
   }else{
     data.id='b'+Date.now()+Math.floor(Math.random()*1000);
-    data.kn={core:'',chapterList:['','',''],excerptList:[{t:'',n:''}],insight:''};
+    data.kn={core:'',chapterList:['','',''],excerptList:[{t:'',n:'',s:''}],insight:''};
     data.t=Date.now();
     books.push(data); toast('已放上书柜');
   }
@@ -2076,8 +2080,8 @@ $('#rd-mkc').addEventListener('click',aiCite);
   }
   if(!cur.kn.map.length) cur.kn.map=[{t:'',subs:[]}];
   cur.kn.map.forEach(function(c){ if(!c.role)c.role='ch'; if(c.note==null)c.note=''; });   /* __THREAD_V65__ */
-  if(!Array.isArray(cur.kn.excerptList)) cur.kn.excerptList=cur.kn.excerpt?[{t:cur.kn.excerpt,n:''}]:[];
-  if(!cur.kn.excerptList.length) cur.kn.excerptList=[{t:'',n:''}];
+  if(!Array.isArray(cur.kn.excerptList)) cur.kn.excerptList=cur.kn.excerpt?[{t:cur.kn.excerpt,n:'',s:''}]:[];
+  if(!cur.kn.excerptList.length) cur.kn.excerptList=[{t:'',n:'',s:''}];
   $('#rd-kh').textContent=cur.title||'读书笔记';
   $('#rd-kcore').value=cur.kn.core||'';
   $('#rd-kinsight').value=cur.kn.insight||'';
@@ -2115,7 +2119,10 @@ $('#rd-mkc').addEventListener('click',aiCite);
        +'<div class="rd-pair"><div><label>摘 抄</label>'
        +'<textarea data-ex="'+i+'" placeholder="逐字照抄原文" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1">'+esc(v.t||'')+'</textarea></div>'
        +'<div><label>批 注</label>'
-       +'<textarea data-exn="'+i+'" placeholder="你的疑问、判断或旁证" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1">'+esc(v.n||'')+'</textarea></div></div>'
+       +'<textarea data-exn="'+i+'" placeholder="你的疑问、判断或旁证" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1">'+esc(v.n||'')+'</textarea></div>'
+       /* __EXSRC_V74__ 出处：用户自己标这一段出自哪卷哪页 */
+       +'<div class="rd-src"><label>出 处</label>'
+       +'<input class="rd-txt" data-exs="'+i+'" value="'+esc(v.s||'')+'" placeholder="这一段出自哪里，例：卷三·食货志，第 87 页" autocomplete="off" data-form-type="other" data-lpignore="true" data-lj-noaf="1"></div></div>'
        +'<button class="rd-del" data-delex="'+i+'" type="button">删</button></div>';
    }).join('')||'<div class="rd-empty" style="padding:8px 0">尚无条目，点下方「添加一条」。</div>';
  }
@@ -2134,7 +2141,9 @@ $('#rd-mkc').addEventListener('click',aiCite);
   });   /* __THREAD_V65__ */
   var ts=$('#rd-excerptList').querySelectorAll('[data-ex]');
   var ns=$('#rd-excerptList').querySelectorAll('[data-exn]');
-  cur.kn.excerptList=[].map.call(ts,function(t,i){return {t:t.value,n:ns[i]?ns[i].value:''};});
+  /* __EXSRC_V74__ 出处一并回收，老条目没有 s 就当空串 */
+  var ss=$('#rd-excerptList').querySelectorAll('[data-exs]');
+  cur.kn.excerptList=[].map.call(ts,function(t,i){return {t:t.value,n:ns[i]?ns[i].value:'',s:ss[i]?ss[i].value:''};});
  }
  $('#rd-preAdd').addEventListener('click',function(){
   if(!cur)return; collectKn(); cur.kn.map.unshift({t:'',subs:[],note:'',role:'pre'}); renderMap();
@@ -2156,12 +2165,12 @@ $('#rd-mkc').addEventListener('click',aiCite);
     if(cur.kn.map[ii]&&cur.kn.map[ii].subs)cur.kn.map[ii].subs.splice(jj,1);renderMap();return;}
  });
  $('#rd-excerptAdd').addEventListener('click',function(){
-  if(!cur)return; collectKn(); cur.kn.excerptList.push({t:'',n:''}); renderExcerpt();
+  if(!cur)return; collectKn(); cur.kn.excerptList.push({t:'',n:'',s:''}); renderExcerpt();
  });
  $('#rd-excerptList').addEventListener('click',function(e){
   var b=e.target.closest('[data-delex]');if(!b||!cur)return;
   collectKn(); cur.kn.excerptList.splice(parseInt(b.dataset.delex,10),1);
-  if(!cur.kn.excerptList.length)cur.kn.excerptList=[{t:'',n:''}];
+  if(!cur.kn.excerptList.length)cur.kn.excerptList=[{t:'',n:'',s:''}];
   renderExcerpt(); persist();
  });
  $('#rd-maskKn').addEventListener('input',function(){
@@ -2172,8 +2181,8 @@ $('#rd-mkc').addEventListener('click',aiCite);
  $('#rd-kdone').addEventListener('click',function(){
   if(cur){collectKn();cur.kn.core=$('#rd-kcore').value;cur.kn.insight=$('#rd-kinsight').value;
     cur.kn.threadList=(cur.kn.map||[]).map(function(c){return c.t;}).filter(function(s){return s&&s.trim();});
-    cur.kn.excerptList=cur.kn.excerptList.filter(function(v){return (v.t||'').trim()||(v.n||'').trim();});
-    if(!cur.kn.excerptList.length)cur.kn.excerptList=[{t:'',n:''}];
+    cur.kn.excerptList=cur.kn.excerptList.filter(function(v){return (v.t||'').trim()||(v.n||'').trim()||(v.s||'').trim();});
+    if(!cur.kn.excerptList.length)cur.kn.excerptList=[{t:'',n:'',s:''}];
     cur.kn.thread=(cur.kn.threadList||[]).join('\n');
   }
   persist();$('#rd-maskKn').classList.remove('on');toast('已存档');
